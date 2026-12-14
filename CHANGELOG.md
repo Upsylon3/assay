@@ -10,6 +10,10 @@ Versions 0.1.0 to 0.8.0 describe untagged milestones. See
 
 ## [Unreleased]
 
+### Changed
+- The Supabase keep-alive and the weekly PassMark sync run on Node.js 22, like every other workflow. Node.js 20 is past its end of life.
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#check-that-the-schedules-run) explains how to check that the scheduled workflows actually run, and how to restart one whose schedule GitHub has not registered.
+
 ## [0.9.0] — Reviewed imports and workload comparisons
 
 Import used-PC adverts as drafts, review the detected specs, and compare saved PCs on a shared benchmark basis.
