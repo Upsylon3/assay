@@ -92,7 +92,7 @@ Only when restore capability is needed:
 2. In GitHub, open **Settings → Secrets and variables → Actions**.
 3. Add a repository secret named `SUPABASE_ACCESS_TOKEN`.
 
-Do not put this token in source files. The routine keep-alive request does not need a token in the usual active-project case. Check the workflow logs if the project is unreachable or cannot be restored.
+Do not put this token in source files. The routine keep-alive request does not need a token in the usual active-project case. When the secret is set, every run also asks the Management API for the project's status. The run fails if Supabase refuses the token (HTTP 401 or 403) or the token cannot see the project (HTTP 404). An expired or revoked token then shows up the same day, before a restore needs it. If the Management API does not answer after one retry, the run only adds a warning, because the database read already succeeded. Check the workflow logs if the project is unreachable or cannot be restored.
 
 ### Check that the schedules run
 

@@ -1,5 +1,6 @@
 # Checks the Supabase database throughout the day to reduce the chance of inactivity pausing.
 # If Supabase reports the project is paused, an optional token lets the script request a restore.
+# When the token is set, every run also checks that Supabase still accepts it.
 name: Supabase keep-alive
 
 on:
