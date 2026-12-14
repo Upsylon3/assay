@@ -55,4 +55,6 @@ jobs:
           node tests/app-logic.test.js
           node tests/listing-validation.test.js
       - name: Run repository tooling tests
-        run: node tests/conventions.test.js
+        run: |
+          node tests/conventions.test.js
+          node tests/supabase-keepalive.test.mjs

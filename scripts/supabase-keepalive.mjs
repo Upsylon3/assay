@@ -1,5 +1,7 @@
 // Check the public settings read used by Assay. A gateway response alone does not
 // establish database activity. A restore requires the Management API to report INACTIVE.
+// With SUPABASE_ACCESS_TOKEN set, every run also checks that Supabase still accepts the
+// token: a revoked or expired token would otherwise only show up when a restore needs it.
 
 import { readFileSync } from "node:fs";
 
@@ -10,6 +12,7 @@ const POLL_MS = Number(process.env.KEEPALIVE_POLL_MS || 20000);   // how often t
 const MAX_WAIT_MS = Number(process.env.KEEPALIVE_MAX_WAIT_MS || 15 * 60 * 1000);
 
 const log = (m) => console.log(m);
+const warn = (m) => console.log("::warning::" + m);   // a GitHub annotation: shown on the run, does not fail it
 const fail = (m) => { console.error("FAILED: " + m); process.exit(1); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,6 +26,16 @@ if (!url || !key) fail("supabaseUrl / supabaseKey not found in " + CONFIG_FILE);
 // the project ref is the first part of the host name: https://<ref>.supabase.co
 const ref = process.env.SUPABASE_PROJECT_REF || new URL(url).hostname.split(".")[0];
 
+const describeRead = status => status ? `HTTP ${status}` : "no response";
+const mgmt = async (method, path) => {
+  const r = await fetch(API_BASE + path, {
+    method, headers: { Authorization: "Bearer " + TOKEN, "Content-Type": "application/json" },
+    body: method === "POST" ? "{}" : undefined, signal: AbortSignal.timeout(30000),
+  });
+  let body = null; try { body = await r.json(); } catch { /* empty body */ }
+  return { status: r.status, body };
+};
+
 // ---- 1. the ping
 async function ping() {
   try {
@@ -33,27 +46,42 @@ async function ping() {
   } catch { return 0; }
 }
 
-const describeRead = status => status ? `HTTP ${status}` : "no response";
+// ---- 2. the project is up: prove the token still works before a restore depends on it
+async function checkToken() {
+  let s = { status: 0, body: null };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try { s = await mgmt("GET", `/v1/projects/${ref}`); } catch { s = { status: 0, body: null }; }
+    // only a real answer settles it: no response, a rate limit or a server error gets one retry
+    if (s.status > 0 && s.status < 500 && s.status !== 429) break;
+    if (attempt === 1) await sleep(POLL_MS);
+  }
+  if (s.status === 401 || s.status === 403) {
+    fail(`the access token was refused (HTTP ${s.status}). Create a new one and update the SUPABASE_ACCESS_TOKEN secret.`);
+  }
+  if (s.status === 404) {
+    fail(`the access token cannot see project ${ref} (HTTP 404). Create it from the Supabase account that owns the project.`);
+  }
+  if (s.status !== 200) {
+    // the database answered, so the keep-alive did its job: an API hiccup is not worth a failure email
+    warn(`could not check the access token (${describeRead(s.status)}). The database read succeeded, so this run still passes.`);
+    return;
+  }
+  log(`Access token accepted (project status: ${s.body?.status ?? "not reported"}).`);
+}
+
 const first = await ping();
 if (first === 200) {
   log(`Project ${ref}: database read succeeded (HTTP 200).`);
+  if (TOKEN) await checkToken();
   process.exit(0);
 }
 log(`Project ${ref}: database read failed (${describeRead(first)}).`);
 
-// ---- 2. it may be paused: try to restore it
+// ---- 3. it may be paused: try to restore it
 if (!TOKEN) {
   fail("Check project status in Supabase. If it is active, check the public key and app_settings access. " +
        "If it is paused, resume it from the dashboard or configure SUPABASE_ACCESS_TOKEN for automatic restore.");
 }
-const mgmt = async (method, path) => {
-  const r = await fetch(API_BASE + path, {
-    method, headers: { Authorization: "Bearer " + TOKEN, "Content-Type": "application/json" },
-    body: method === "POST" ? "{}" : undefined, signal: AbortSignal.timeout(30000),
-  });
-  let body = null; try { body = await r.json(); } catch { /* empty body */ }
-  return { status: r.status, body };
-};
 
 const deadline = Date.now() + MAX_WAIT_MS;
 let restoreSent = false;

@@ -14,7 +14,7 @@ Use GitHub's private vulnerability reporting for this repository if it is enable
 
 - Treat `index.html`, `config.js`, and every downloaded frontend asset as publicly readable.
 - Only use a Supabase publishable/anon key in `config.js`. Never place a service-role key, Supabase secret key, personal access token, or admin passphrase in frontend code.
-- Store `SUPABASE_ACCESS_TOKEN`, when needed by the keep-alive workflow, as a GitHub Actions repository secret.
+- Store `SUPABASE_ACCESS_TOKEN`, when needed by the keep-alive workflow, as a GitHub Actions repository secret. It is a personal access token: it reaches every project the Supabase account can manage, not only Assay's. Revoke it in Supabase and replace the secret if it may have leaked. A refused token fails the next keep-alive run.
 - The admin passphrase should be strong, unique, and set before the first execution of `setup.sql`. The SQL inserts its hash only if the secret table is empty; rerunning the script does not rotate it.
 - Preserve row-level security and least privilege when changing tables, policies, or RPC functions.
 - Account listing rows are private user data. Tests and schema changes must not expose one user's row to another.

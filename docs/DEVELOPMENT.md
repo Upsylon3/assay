@@ -36,6 +36,7 @@ git config core.hooksPath .githooks
 | `node tests/update-parts.test.mjs` | Offline PassMark generation, single-thread parsing and safe failure without overwriting data. |
 | `node tests/scoring-engine.test.js` | The scoring engine: profiles, fallbacks, GPU suites, coverage minimums, aggregate FPS and the unsupported-GPU path. |
 | `node tests/curated-sources.test.mjs` | Offline source checker: score/FPS drift, blocked layouts and read-only behavior. |
+| `node tests/supabase-keepalive.test.mjs` | The keep-alive against a local fake Supabase: the database read, the access-token check, retries and the restore path. |
 | `node tests/app-logic.test.js` | Actual ranking integration, available-only dominance, backups, currency and archived comparisons. |
 | `node tests/listing-validation.test.js` | Numeric boundaries, legacy data, reference validation and conservative catalog refresh. |
 | `node tests/listing-import.test.js` | Bulk intake, advert deduplication, the loaded-page collector and availability evidence. |
@@ -56,7 +57,7 @@ CI runs the regression checks above, plus a syntax check of the inline script in
 | `release.yml` | A `v*` tag, or by hand | Validates the tag and publishes the GitHub Release ([RELEASING.md](RELEASING.md)) |
 | `update-parts.yml` | Mondays 06:00 UTC, or by hand | Rebuilds `builtin-parts.js` from PassMark and commits it if it changed |
 | `audit-benchmarks.yml` | Mondays 06:30 UTC, or by hand | Read-only verification of all curated scores and six FPS baselines against the live source tables |
-| `supabase-keepalive.yml` | Three times daily or manually | Checks that the public settings read succeeds and reduces inactivity pauses |
+| `supabase-keepalive.yml` | Three times daily or manually | Checks that the public settings read succeeds and reduces inactivity pauses; with a `SUPABASE_ACCESS_TOKEN` secret, also checks that Supabase accepts the token |
 
 ## Working on the maintenance scripts
 

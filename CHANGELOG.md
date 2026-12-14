@@ -10,6 +10,9 @@ Versions 0.1.0 to 0.8.0 describe untagged milestones. See
 
 ## [Unreleased]
 
+### Added
+- With a `SUPABASE_ACCESS_TOKEN` secret, every keep-alive run also checks that Supabase still accepts the token, and fails if it is refused or cannot see the project. An expired or revoked token now shows up the same day instead of when a paused project needs restoring. New tests run the keep-alive against a local fake Supabase.
+
 ### Changed
 - The Supabase keep-alive and the weekly PassMark sync run on Node.js 22, like every other workflow. Node.js 20 is past its end of life.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#check-that-the-schedules-run) explains how to check that the scheduled workflows actually run, and how to restart one whose schedule GitHub has not registered.
