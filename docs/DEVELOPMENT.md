@@ -5,9 +5,9 @@ How to run Assay locally, what the checks cover, and what is not covered.
 ## Requirements
 
 - A modern browser.
-- Node.js 22 for the checks. The validation workflow uses 22; the scheduled
-  maintenance workflows run on 20 and the scripts need 18 or later. There is
-  nothing to install: no `package.json`, no dependencies, no build step.
+- Node.js 22 for the checks. Every workflow, the scheduled maintenance ones
+  included, runs on 22; the scripts need 18 or later. There is nothing to
+  install: no `package.json`, no dependencies, no build step.
 
 ## Run it
 

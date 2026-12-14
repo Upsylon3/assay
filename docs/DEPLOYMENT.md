@@ -92,7 +92,19 @@ Only when restore capability is needed:
 2. In GitHub, open **Settings → Secrets and variables → Actions**.
 3. Add a repository secret named `SUPABASE_ACCESS_TOKEN`.
 
-Do not put this token in source files. The routine keep-alive request does not need a token in the usual active-project case. Check the workflow logs if the project is unreachable or cannot be restored. GitHub may disable scheduled workflows after prolonged repository inactivity; re-enable them in Actions if needed.
+Do not put this token in source files. The routine keep-alive request does not need a token in the usual active-project case. Check the workflow logs if the project is unreachable or cannot be restored.
+
+### Check that the schedules run
+
+A failed run sends an email, but a run that never starts sends nothing. GitHub starts a scheduled workflow only after it has registered the schedule. A repository that is created, re-created or transferred may have no registered schedules while every workflow still shows as active. GitHub also disables scheduled workflows in a public repository after 60 days without activity. Check that each scheduled workflow has recent runs started by `schedule`:
+
+```bash
+gh run list --workflow supabase-keepalive.yml --event schedule --limit 3
+gh run list --workflow update-parts.yml --event schedule --limit 3
+gh run list --workflow audit-benchmarks.yml --event schedule --limit 3
+```
+
+If one has no run since its last due time, disable and re-enable it (`gh workflow disable <file>`, then `gh workflow enable <file>`, or the **…** menu on the workflow's page in Actions). A push to `main` that changes the workflow file also registers its schedule. Then run it once by hand, because GitHub does not catch up on missed runs.
 
 ## Troubleshooting
 
