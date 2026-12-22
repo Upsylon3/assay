@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Assay : ce PC d'occasion vaut-il son prix ?",
+  "short_name": "Assay",
+  "version": "0.3.0",
+  "description": "Estime la valeur d'un PC d'occasion à partir de l'annonce ouverte. Tout se passe dans votre navigateur.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Ce PC vaut-il son prix ?"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "minimum_chrome_version": "127",
+  "optional_host_permissions": [
+    "https://www.leboncoin.fr/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

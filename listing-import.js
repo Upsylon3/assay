@@ -15,8 +15,11 @@
  const norm=v=>clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(nvidia|geforce|radeon|amd|intel|processor|processeur|core)\b/g,' ').replace(/\b(rtx|gtx|rx|ryzen|i[3579])\s*-?\s*(?=\d)/g,'$1 ').replace(/(\d)(ti|super|xtx|xt|x3d|kf|k|f|g|x)\b/g,'$1 $2').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
  function url(value){try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol))return '';if(/(^|\.)leboncoin\.fr$/.test(u.hostname)){const id=u.pathname.match(/(?:\/ad\/[^/]+\/|\/)(\d{6,})(?:\.htm)?(?:\/|$)/);if(id){u.hostname='www.leboncoin.fr';u.hash='';u.search='';return u.href}}u.hash='';for(const k of [...u.searchParams.keys()])if(/^(?:utm_.+|fbclid|gclid|msclkid)$/i.test(k))u.searchParams.delete(k);return u.href}catch{return ''}}
  const key=r=>{const value=url(r.sourceUrl||r.url||(/^https?:/.test(r.name||'')?r.name:''));try{const u=new URL(value),id=u.pathname.match(/(?:\/ad\/[^/]+\/|\/)(\d{6,})(?:\.htm)?(?:\/|$)/);return /(^|\.)leboncoin\.fr$/.test(u.hostname)&&id?'lbc:'+id[1]:value}catch{return ''}};
+ // PassMark lists some cards only per memory size, so "RTX 5060 Ti" has no bare row. Matching the plain 5060
+ // instead would silently score a weaker card: a trailing Ti/Super/XT must belong to the match or void it.
+ const otherModel=(n,at,token)=>/^ (?:ti|super|xt|xtx)\b/.test(n.slice(at+1+token.length));
  function matchHardware(text,catalog){const n=' '+norm(text)+' ';
-  const found=catalog.map(([name,score])=>{const token=norm(name),needle=' '+token+' ',positions=[];let i=n.indexOf(needle);while(token&&i>=0){positions.push(i);i=n.indexOf(needle,i+1)}return {name,score,token,positions}}).filter(p=>p.positions.length&&(/\d/.test(p.token)||/\btitan [vx]\b/.test(p.token)));
+  const found=catalog.map(([name,score])=>{const token=norm(name),needle=' '+token+' ',positions=[];let i=n.indexOf(needle);while(token&&i>=0){if(!otherModel(n,i,token))positions.push(i);i=n.indexOf(needle,i+1)}return {name,score,token,positions}}).filter(p=>p.positions.length&&(/\d/.test(p.token)||/\btitan [vx]\b/.test(p.token)));
   return found.filter(p=>p.positions.some(start=>!found.some(q=>q.token.length>p.token.length&&q.positions.some(at=>at<=start&&at+q.token.length>=start+p.token.length)))).filter((p,i,a)=>a.findIndex(q=>q.token===p.token)===i);
  }
  function parse(record,catalog){

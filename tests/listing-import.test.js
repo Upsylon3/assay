@@ -5,6 +5,9 @@ assert.equal(p.cpu[0],'AMD Ryzen 5 5600');assert.equal(p.gpu[0],'GeForce RTX 306
 p=imp.parse({title:'Tour Intel i7-12700K RX6700XT',text:'Carte graphique 12 Go VRAM. RAM 16 Go. SSD 1 To, écran vendu séparément.',price:600},catalog);
 assert.equal(p.cpu[0],'Intel Core i7-12700K');assert.equal(p.gpu[0],'Radeon RX 6700 XT');assert.equal(p.ram,16);assert.equal(p.setup,'no');
 p=imp.parse({title:'PC Ryzen 5 5600 / Ryzen 5 5600X RTX 3060',text:'850 € ou 900 €'},catalog);assert.equal(p.cpu,null);assert.equal(p.price,null);
+const perSize={cpu:catalog.cpu,gpu:[['GeForce RTX 5060',20000],['GeForce RTX 5060 Ti 8GB',21600],['GeForce RTX 5060 Ti 16GB',22600]]};
+assert.equal(imp.parse({title:'PC Ryzen 5 5600 RTX 5060 Ti'},perSize).gpu,null,'a Ti listed only per memory size must not become the plain card');
+assert.equal(imp.parse({title:'PC Ryzen 5 5600 RTX 5060'},perSize).gpu[0],'GeForce RTX 5060');
 assert.equal(imp.parse({title:'Carte graphique RTX 3060',price:200},catalog).kind,'skip');
 assert.equal(imp.parse({title:'PC portable RTX 3060',price:500},catalog).kind,'skip');
 assert.equal(imp.parse({title:'PC RTX3060 12 Go VRAM',price:500},catalog).ram,null);
