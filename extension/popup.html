@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Assay</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><strong>Assay</strong><span>Ce PC vaut-il son prix ?</span></header>
+<main>
+ <section id="result" aria-live="polite"><h1 id="verdict">Lecture de l'annonce…</h1><p id="range"></p><p id="detail"></p></section>
+ <section id="paste" hidden>
+  <label for="text">Collez le texte de l'annonce</label>
+  <textarea id="text" rows="5" placeholder="PC gamer Ryzen 5 5600, RTX 3060, 16 Go DDR4, SSD 1 To, 600 €"></textarea>
+  <button id="analyse">Analyser</button>
+ </section>
+ <form id="spec" hidden>
+  <label class="wide">Processeur<input id="cpu" list="cpus" autocomplete="off"></label>
+  <label class="wide">Carte graphique<input id="gpu" list="gpus" autocomplete="off"></label>
+  <label>Prix (€)<input id="price" type="number" min="0"></label>
+  <label>RAM (Go)<input id="ram" type="number" min="0"></label>
+  <label>Type<select id="ramType"><option value="">?</option><option>DDR3</option><option>DDR4</option><option>DDR5</option></select></label>
+  <label>SSD (Go)<input id="ssd" type="number" min="0"></label>
+ </form>
+ <details id="breakdown" hidden><summary>D'où vient ce chiffre ?</summary><table><tbody id="parts"></tbody></table><p id="source"></p></details>
+ <button id="again" class="link" hidden>Coller une autre annonce</button>
+</main>
+<datalist id="cpus"></datalist><datalist id="gpus"></datalist>
+<script src="builtin-parts.js"></script><script src="listing-import.js"></script>
+<script src="used-prices.js"></script><script src="estimate.js"></script><script src="popup.js"></script>
+</body></html>

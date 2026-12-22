@@ -146,6 +146,7 @@ The GitHub Actions validation workflow also extracts the inline application scri
 - [Project description](docs/PROJECT.md): what Assay is for, its goals and its non-goals.
 - [Scoring model](docs/SCORING_MODEL.md): the formulas, profile weights, sources and limits.
 - [Architecture](docs/ARCHITECTURE.md): how the files fit together, persistence and merge, extension rules.
+- [Browser extension](docs/EXTENSION.md): the one-click price estimate, its price data and its limits.
 - [Development](docs/DEVELOPMENT.md): running it locally, the checks, CI.
 - [Deployment](docs/DEPLOYMENT.md): GitHub Pages, Supabase and the maintenance workflows.
 - [Security](docs/SECURITY.md): what is public, what is private, how to report a problem.
