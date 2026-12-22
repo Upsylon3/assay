@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Réglages d'Assay</title><link rel="stylesheet" href="popup.css"></head>
+<body class="options">
+<header><strong>Assay</strong><span>Réglages</span></header>
+<main>
+ <section><h1>Sur les annonces de PC Leboncoin</h1>
+  <label class="switch"><input id="autoOpen" type="checkbox"><span>Ouvrir l'estimation toute seule<small>Assay lit l'annonce sans attendre votre clic.</small></span></label>
+  <label class="switch"><input id="autoSave" type="checkbox" disabled><span>Ajouter l'annonce à mon compte Assay<small id="saveHelp">Connectez-vous d'abord. Assay garde la config, le prix et le lien. Rien sur le vendeur.</small></span></label>
+ </section>
+ <section><h1>Compte Assay</h1>
+  <form id="signIn"><label class="wide">E-mail<input id="email" type="email" autocomplete="username" required></label><label class="wide">Mot de passe<input id="password" type="password" autocomplete="current-password" required></label><button>Se connecter</button><p id="error" role="alert"></p>
+   <p class="note">Pas de compte ? Créez-le sur <a href="https://upsylon3.github.io/assay/#settings" target="_blank" rel="noopener">le site Assay</a>, dans Settings.</p></form>
+  <div id="signedIn" hidden><p>Connecté : <b id="who"></b></p><p><a href="https://upsylon3.github.io/assay/" target="_blank" rel="noopener">Voir mes annonces</a></p><button id="signOut">Se déconnecter</button></div>
+ </section>
+ <p class="note"><a href="https://upsylon3.github.io/assay/privacy.html" target="_blank" rel="noopener">Confidentialité</a></p>
+</main>
+<script src="options.js"></script>
+</body></html>

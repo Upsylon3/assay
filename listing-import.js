@@ -22,14 +22,21 @@
   const found=catalog.map(([name,score])=>{const token=norm(name),needle=' '+token+' ',positions=[];let i=n.indexOf(needle);while(token&&i>=0){if(!otherModel(n,i,token))positions.push(i);i=n.indexOf(needle,i+1)}return {name,score,token,positions}}).filter(p=>p.positions.length&&(/\d/.test(p.token)||/\btitan [vx]\b/.test(p.token)));
   return found.filter(p=>p.positions.some(start=>!found.some(q=>q.token.length>p.token.length&&q.positions.some(at=>at<=start&&at+q.token.length>=start+p.token.length)))).filter((p,i,a)=>a.findIndex(q=>q.token===p.token)===i);
  }
+ let detector=null;
  function parse(record,catalog){
   const name=clean(record.title||record.subject||record.name),text=clean([name,record.text||record.description||record.body].filter(Boolean).join('\n')).slice(0,30000);
-  const cpu=matchHardware(text,catalog.cpu),gpu=matchHardware(text,catalog.gpu),warnings=[];
+  let cpu=matchHardware(text,catalog.cpu),gpu=matchHardware(text,catalog.gpu);const warnings=[];
+  // The extension's detector reads sellers' shorthand and ignores parts that are only talked about. The site loads
+  // it too, so one advert gives the same PC in both. What it leaves open keeps the choices found above.
+  const found=root.AssayDetect&&catalog.cpu.length?((detector?.catalog!==catalog?detector={catalog,run:root.AssayDetect.createDetector({cpu:catalog.cpu,gpu:catalog.gpu})}:detector).run({title:name,text})):null;
+  if(found){const row=(rows,n)=>{const r=rows.find(p=>p[0]===n);return r?{name:r[0],score:r[1]}:null},c=row(catalog.cpu,found.cpu),g=row(catalog.gpu,found.gpu);
+   if(c)cpu=[c];else if(found.cpuChoices.length>1)cpu=found.cpuChoices.map(n=>row(catalog.cpu,n)).filter(Boolean);
+   if(g)gpu=[g];else if(found.gpuChoices.length>1)gpu=found.gpuChoices.map(n=>row(catalog.gpu,n)).filter(Boolean)}
   const desktop=/\b(pc|ordinateur|tour|desktop|unite centrale|configuration|config)\b/.test(norm(name));
   const component=/^(carte graphique|processeur|barrette|memoire|ecran|moniteur|ssd|disque dur|boitier|alimentation|gpu|cpu)\b/.test(norm(name));
   const laptop=/\b(portable|laptop|macbook)\b/.test(norm(name));
   const kind=component||laptop?'skip':desktop||cpu.length&&gpu.length?'pc':'review';
-  const euros=[...text.matchAll(/(\d[\d .]*?(?:,\d{1,2})?)\s*(?:€|euros?\b)/gi)].map(m=>Number(m[1].replace(/[ .]/g,'').replace(',','.'))).filter(n=>n>0);
+  const euros=[...text.matchAll(/(?<![\d.,])((?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:,\d{1,2})?)\s*(?:€|euros?\b)/gi)].map(m=>Number(m[1].replace(/[ .]/g,'').replace(',','.'))).filter(n=>n>0);
   const rawPrice=Array.isArray(record.price)?record.price[0]:record.price;
   const price=rawPrice!=null&&clean(rawPrice)!==''?Number(clean(rawPrice).replace(/\s/g,'').replace(',','.')):new Set(euros).size===1?euros[0]:null;
   const ramMatches=[...text.matchAll(/(?:\b(?:ram|memoire(?: vive)?)\s*[:=]?\s*(\d+)\s*(?:go|gb)|\b(\d+)\s*(?:go|gb)\s*(?:de\s+)?(?:ram|ddr[345]|memoire vive))/gi)];
@@ -51,7 +58,7 @@
   if(cpu.length!==1)warnings.push(cpu.length?'Several CPUs mentioned':'CPU not identified');if(gpu.length!==1)warnings.push(gpu.length?'Several GPUs mentioned':'GPU not identified');
   if(!(price>0))warnings.push('Price missing or ambiguous');if(ramValues.length>1)warnings.push('Several RAM capacities');if(ramType.length>1)warnings.push('Several RAM types');
   if(!ramType.length)warnings.push('RAM type unknown: DDR4 will be an assumption');if(drives.length>1)warnings.push('Check multiple drives: capacities may be repeated or describe alternatives');if(setup==='unknown')warnings.push('Setup inclusion needs confirmation');
-  return {...status(record),capturedAt:captureTime(record.capturedAt),name:name||'Imported PC',sourceUrl:url(record.url||record.sourceUrl||record.link),sourceText:text,description:strip(record.description||record.body||record.text||''),descriptionSource:record.descriptionSource||'supplied-text',kind,cpu:cpu.length===1?[cpu[0].name,cpu[0].score]:null,gpu:gpu.length===1?[gpu[0].name,gpu[0].score]:null,cpuChoices:cpu.map(p=>p.name),gpuChoices:gpu.map(p=>p.name),price:price>0?price:null,ram:ramValues.length===1?ramValues[0]:null,ramType:ramType.length===1?ramType[0]:null,ssd:storageAmbiguous?null:noSsd?0:uniqueDrives.filter(d=>d.type==='ssd').reduce((n,d)=>n+d.value,0)||null,hdd:storageAmbiguous?0:uniqueDrives.filter(d=>d.type==='hdd').reduce((n,d)=>n+d.value,0)||0,setup,warnings,evidence:{ram:ramMatches.map(m=>m[0]).join('; '),storage:drives.map(d=>d.evidence).join('; ')}};
+  return {...status(record),capturedAt:captureTime(record.capturedAt),name:name||'Imported PC',sourceUrl:url(record.url||record.sourceUrl||record.link),sourceText:text,description:strip(record.description||record.body||record.text||''),descriptionSource:record.descriptionSource||'supplied-text',kind,cpu:cpu.length===1?[cpu[0].name,cpu[0].score]:null,gpu:gpu.length===1?[gpu[0].name,gpu[0].score]:null,cpuChoices:cpu.map(p=>p.name),gpuChoices:gpu.map(p=>p.name),price:price>0?price:null,ram:ramValues.length===1?ramValues[0]:ramValues.length?null:found?.ram||null,ramType:ramType.length===1?ramType[0]:null,ssd:storageAmbiguous?null:noSsd?0:uniqueDrives.filter(d=>d.type==='ssd').reduce((n,d)=>n+d.value,0)||null,hdd:storageAmbiguous?0:uniqueDrives.filter(d=>d.type==='hdd').reduce((n,d)=>n+d.value,0)||0,setup,warnings,evidence:{ram:ramMatches.map(m=>m[0]).join('; '),storage:drives.map(d=>d.evidence).join('; ')}};
  }
  const strip=s=>clean(String(s).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'"));
  function records(source,productsOnly=false){

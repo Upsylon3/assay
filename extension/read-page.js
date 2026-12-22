@@ -1,5 +1,5 @@
 /* Runs inside the page, when the person clicks the icon, or by itself on Leboncoin PC adverts
-   if they switched that on. It must be self-contained because Chrome
+   if they switched an automatic option on. It must be self-contained because Chrome
    serialises it. It reads what is already displayed: no request, no change to the page. */
 function readPage() {
   const products = [];
@@ -24,10 +24,13 @@ function readPage() {
   // Other sellers' adverts sit under the description, and their parts are not this PC's.
   const others = visible.search(/\n[^\n]{0,40}(?:annonces? (?:similaires?|qui|pourrai)|ces annonces|(?:ses|les|voir (?:ses|les)) autres annonces|d.autres annonces|vous aimerez|peuvent vous intéresser|recherches (?:similaires|associées)|sponsorisé)/i);
   if (others > 0) visible = visible.slice(0, others);
-  const shown = visible.match(/(\d[\d\s\u00a0\u202f]*(?:,\d{1,2})?)\s*€/);
+// Spaces inside a price only separate thousands. Anything looser reads "RTX 3060" then "700 €" as 3 060 700.
+  const afterTitle = h1 ? visible.replace(h1.innerText.trim(), "\n") : visible;
+  const shown = afterTitle.match(/(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:,\d{1,2})?[ \u00a0\u202f]*€/);
   // The first amount after the title is the price; later ones are fees, delivery or the old price.
   const price = offer(product || {}).price ?? (shown ? shown[1].replace(/[\s\u00a0\u202f]/g, "").replace(",", ".") : null);
   return {
+    url: location.origin + location.pathname,
     title: product?.name || h1?.innerText || document.title, price,
     text: [plain(product?.description), ...own, own.length || product?.description ? "" : visible].filter(Boolean).join("\n").slice(0, 20000)
   };

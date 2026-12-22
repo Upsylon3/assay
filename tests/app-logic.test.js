@@ -81,7 +81,7 @@ const rows=[
   {id:'a',name:'A',raw:0,drv:0,flp:0,perfPerEuro:2,val:3,net:100,price:100,idx:80,valueIdx:80,cpuName:'CPU',gpuName:'GPU'},
   {id:'b',name:'B',raw:0,drv:0,flp:0,perfPerEuro:1,val:1,net:200,price:200,idx:100,valueIdx:100,cpuName:'CPU',gpuName:'GPU'},
 ];
-const versus = {refNow:()=>({}),$:id=>elements[id],ranked:()=>rows,P:{goal:'drive'},esc:String,money:String,title:r=>r.name,WORKLOADS:{balanced:{}},window:{PVL_SCORING:{scoreMany:pair=>pair}},score:(r,ref,p)=>p};
+const versus = {applyWorth:()=>{},refNow:()=>({}),$:id=>elements[id],ranked:()=>rows,P:{goal:'drive'},esc:String,money:String,title:r=>r.name,WORKLOADS:{balanced:{}},window:{PVL_SCORING:{scoreMany:pair=>pair}},score:(r,ref,p)=>p};
 vm.runInNewContext(section('function versusDelta(', 'function renderSettings('),versus);
 versus.renderVersus();
 assert.match(elements.versusBody.innerHTML,/PC A is the better deal/,'archived-only comparisons use actual per-price ratios');

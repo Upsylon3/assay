@@ -6,19 +6,35 @@ shows a range, not a single figure.
 
 ## Build and try it
 
-Run `node scripts/build-extension.mjs`. In Chrome, open `chrome://extensions`, turn
-on Developer mode, choose **Load unpacked** and select `dist/extension`.
+Run `node scripts/build-extension.mjs`. It builds two folders:
 
-## Opening by itself
+- **Chrome:** open `chrome://extensions`, turn on Developer mode, choose **Load
+  unpacked** and select `dist/extension`.
+- **Firefox 140 or later:** open `about:debugging#/runtime/this-firefox`, choose **Load
+  Temporary Add-on** and select `dist/extension-firefox/manifest.json`. Firefox removes
+  it on restart; a permanent install needs the signed version from Firefox Add-ons.
 
-A switch in the popup opens it automatically on Leboncoin adverts in the computer
-category. It is off by default, because it reads adverts without a click and Chrome
-asks for access to leboncoin.fr. The popup opens once per advert, only for desktop PCs
-with a graphics card, and only in the window in front. It needs Chrome 127 or later.
+## Automatic options
+
+Both are on the settings page and off by default, because they read Leboncoin computer
+adverts without a click. The browser asks for access to leboncoin.fr when one is
+switched on, and that access is handed back when both are off.
+
+- **Open the estimate:** once per advert, only for desktop PCs with a graphics card.
+  Firefox before version 149 cannot do this, so the icon shows a badge instead.
+- **Add to my Assay account:** needs a sign-in. An advert is saved when its CPU, GPU and
+  price are known. Only the parts, price, link and date are sent, never the title,
+  description or seller. Seeing the advert again only updates the price, so edits made
+  on the site are kept, and a deleted listing does not come back by itself.
+
+## One estimate for the site and the extension
+
+`detect.js`, `estimate.js` and `used-prices.js` are loaded by the site and copied into
+the extension at build time. Change them once and both follow.
 
 ## How it finds the parts
 
-`extension/detect.js` looks for the shape of a model number, then checks that the
+`detect.js` looks for the shape of a model number, then checks that the
 catalogue knows it. A part named in the title or on a "Processeur :" line outranks one
 mentioned in passing, and phrases such as "possibilité de mettre une" rule a part out.
 If two candidates are equally likely, the popup offers both as buttons.
@@ -30,7 +46,7 @@ adverts to land nearer the first figure.
 ## How the estimate works
 
 1. A few well-known CPUs and GPUs use a quoted price. Every other part uses a price
-   curve fitted to its own generation, in `extension/used-prices.js`.
+   curve fitted to its own generation, in `used-prices.js`.
 2. RAM, storage and an amount for the board, power supply and case are added.
 3. The range combines the likely error of each part.
 
@@ -51,13 +67,15 @@ adverts ask more than sold ones went for, so few of them are real bargains.
 
 ## Limits
 
+- The Firefox build passes Mozilla's checker but has not been run in Firefox yet.
 - Prices were surveyed in October 2026 and go stale. Power supply, case and SSD
   figures are half of new prices, not a survey.
 - There is no survey of complete PCs, so the total has not been checked against real
   PC sales.
 - Leboncoin's terms prohibit extracting adverts with any tool. Reading one open page
   on request, without storing or sending it, reduces the exposure but is not permission.
-  Automatic opening reads more pages without a click, so it is the more exposed mode.
+  The automatic options read more pages, and saving keeps some of what they read, so
+  they are the more exposed modes.
 - The curves are our own fits of sales medians published by Zeus PC, credited in the
   extension. Their table is not included, because their page gives no reuse licence.
 
