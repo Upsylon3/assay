@@ -23,6 +23,7 @@ Versions 0.1.0 to 0.8.0 describe untagged milestones. See
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#check-that-the-schedules-run) explains how to check that the scheduled workflows actually run, and how to restart one whose schedule GitHub has not registered.
 
 ### Fixed
+- The extension's short description no longer says that everything stays in the browser. That is only true without an account.
 - A model number written just before the price is no longer read as part of it: "RTX 3060 700 €" was taken as 3,060,700.
 - Importing an advert understands more of sellers' shorthand and ignores parts that are only mentioned, such as a possible upgrade.
 - Importing an advert no longer reads an RTX 5060 Ti or RX 9060 XT as the plain, slower card. PassMark lists these only per memory size, so the draft now asks for the exact model.
