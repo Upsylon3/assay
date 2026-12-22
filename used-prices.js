@@ -7,6 +7,11 @@
   "use strict";
   const data = {
     surveyed: "octobre 2026",
+    // Names this survey for market.json, whose corrections only make sense on top of the survey they were made for.
+    survey: "2026-10",
+    // What adverts asked over our estimate when this survey was new: the median of 56 open adverts, December 2026.
+    // Every generation sat close to it, so later moves are measured against this one figure.
+    askingRatio: 1.12,
     // `bend` curves the fit where one straight line missed both ends. `spread` is the error on parts left out
     // of the fit, so it describes parts we have no survey for, not how well the curve repeats its own data.
     curves: {

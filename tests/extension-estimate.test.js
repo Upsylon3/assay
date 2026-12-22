@@ -33,7 +33,9 @@ for (const [title, cpu, gpu, ram, ssd] of [
   ["PC i5 6500 / 16G Ddr4 / 1060 6G / SSD 256 +1 T", "i5-6500", "GTX 1060", 16, 256],
   ["PC Ryzen 5 RTX 4070 / 1,25 To", null, "RTX 4070", null, 1250],
   ["PC GTX 1060 – i5-2500K – 8 Go RAM – sans SSD", "i5-2500K", "GTX 1060", 8, 0],
-  ["PC Ryzen 5 7600 RX 9060 XT 8 Go", "Ryzen 5 7600", "RX 9060 XT", null, null]
+  ["PC Ryzen 5 7600 RX 9060 XT 8 Go", "Ryzen 5 7600", "RX 9060 XT", null, null],
+  ["PC Gamer Ryzen 5 5600 RTX 3060 16 Go SSD 1 To", "Ryzen 5 5600", "RTX 3060", 16, 1000],
+  ["PC RTX 4060 Ti 16 Go / 32 Go RAM", null, "RTX 4060 Ti", 32, null]
 ]) {
   const { spec } = run(title);
   is(spec.cpu, cpu, title); is(spec.gpu, gpu, title);

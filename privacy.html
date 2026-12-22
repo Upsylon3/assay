@@ -2,15 +2,21 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confidentialité de l'extension Assay</title><link rel="stylesheet" href="styles.css"></head>
 <body><main class="wrap" style="max-width:720px;padding-top:40px">
 <h1>Confidentialité de l'extension Assay</h1>
-<p>L'extension lit le contenu des annonces pour estimer un prix. Sans compte, ce contenu ne quitte jamais votre navigateur.</p>
+<p>L'extension lit le contenu des annonces pour estimer un prix. Rien de ce contenu ne quitte votre navigateur, sauf dans les trois cas décrits plus bas, que vous seul déclenchez.</p>
 <h2>Ce qu'elle lit</h2>
 <p>Quand vous cliquez sur son icône, elle lit le titre, la description et le prix de l'annonce ouverte. Si vous activez une option automatique, elle lit d'elle-même les annonces de la catégorie Ordinateurs que vous ouvrez sur Leboncoin. Ces options sont désactivées au départ.</p>
 <h2>Ce qu'elle garde dans votre navigateur</h2>
 <p>Vos réglages, et votre session si vous vous connectez. Elle retient aussi le numéro de la dernière annonce vue dans chaque onglet, jusqu'à la fermeture du navigateur.</p>
+<p>À partir de la version 0.5, elle télécharge au plus une fois par jour les corrections de prix depuis le site Assay, hébergé par GitHub. Ce téléchargement ne contient rien sur vous ni sur les annonces. Comme pour toute page web, l'hébergeur voit votre adresse IP.</p>
 <h2>Si vous utilisez un compte Assay</h2>
 <p>Le compte est facultatif. Votre e-mail et votre mot de passe sont envoyés à Supabase, qui héberge les comptes d'Assay. L'extension ne garde pas votre mot de passe.</p>
 <p>Quand une annonce est ajoutée à votre compte, l'extension envoie les composants, le prix, le lien et la date. Elle n'envoie ni le titre, ni la description, ni rien sur le vendeur. Vous seul pouvez lire votre liste depuis l'application.</p>
 <p>Vous pouvez supprimer une annonce sur le site Assay. Pour supprimer votre compte, écrivez-nous.</p>
+<h2>Si vous signalez une erreur</h2>
+<p>À partir de la version 0.5, vous pouvez signaler une annonce mal lue. Une page vous montre ce qui sera envoyé : le titre de l'annonce, que vous pouvez modifier, ce qu'Assay a lu, l'estimation et votre remarque. Rien ne part avant votre clic sur Envoyer.</p>
+<h2>Si vous partagez les écarts de prix</h2>
+<p>Cette option, à partir de la version 0.5, est désactivée au départ. Pour chaque annonce Leboncoin que vous estimez, elle envoie la génération de la carte graphique, le rapport entre le prix demandé et l'estimation, la version des prix utilisée et une empreinte du numéro de l'annonce, pour ne pas la compter deux fois. Cela sert à garder les prix à jour.</p>
+<p>Les signalements et les écarts de prix sont stockés chez Supabase sans votre nom, votre e-mail ni votre compte. Ils sont effacés après environ 180 jours.</p>
 <h2>Publicité et suivi</h2>
 <p>Il n'y a ni publicité, ni lien affilié, ni mesure d'audience.</p>
 <h2>Contact</h2>

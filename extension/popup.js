@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const E = window.AssayEstimate, PRICES = window.ASSAY_USED_PRICES;
 const catalog = E.buildCatalog(window.BUILTIN), pricer = E.createPricer(PRICES, catalog);
-let extra = { vram: null, hdd: 0, tier: null, board: null }, notes = [], page = null, account = {}, edited = false;
+let extra = { vram: null, hdd: 0, tier: null, board: null }, notes = [], page = null, account = {}, edited = false, first = null;
 
 const VERDICTS = {
   deal: "Bonne affaire", good: "Bon prix", high: "À négocier", over: "Trop cher",
@@ -68,6 +68,7 @@ async function save(manual) {
 function show(record) {
   page = record.url || null; edited = false; $("saved").textContent = ""; delete $("saved").dataset.state;
   const p = E.read(record, catalog);
+  $("wrong").hidden = true;
   if (p.kind !== "pc") { ask("Pas un PC fixe complet", "Assay n'estime que les PC fixes complets, pas les portables ni les pièces seules."); return; }
   if (!p.cpu && !p.gpu && !p.cpuChoices.length && !p.gpuChoices.length) { ask("Aucun PC trouvé ici", "Ouvrez une annonce de PC fixe, ou collez son texte."); return; }
   $("cpu").value = p.cpu || ""; $("gpu").value = p.gpu || "";
@@ -82,6 +83,12 @@ function show(record) {
   })));
   $("spec").hidden = false; $("again").hidden = false; $("paste").hidden = true;
   render();
+  // Kept as first read: a report is about what Assay got wrong, not about the person's corrections.
+  const spec = current(), r = E.estimate(spec, pricer, PRICES);
+  first = { advert: String(record.title || "").trim().slice(0, 300), found: { cpu: p.cpu, gpu: p.gpu, vram: p.vram, ram: p.ram, ramType: p.ramType, ssd: p.ssd, price: p.price, fair: r.ok ? r.fair : null } };
+  $("wrong").hidden = false;
+  const sample = account.share && page && E.toSample({ ...p, ...spec, setup: p.setup }, r, page, PRICES);
+  if (sample) chrome.runtime.sendMessage({ type: "sample", sample }).catch(() => {});
 }
 
 function ask(title, detail) {
@@ -101,10 +108,17 @@ $("analyse").addEventListener("click", () => { const text = $("text").value.trim
 $("again").addEventListener("click", () => ask("Une autre annonce", "Collez son texte ci-dessous."));
 
 $("save").addEventListener("click", () => save(true));
+$("wrong").addEventListener("click", async () => {
+  await chrome.storage.session.set({ report: first });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("report.html") });
+  window.close();
+});
 $("settings").addEventListener("click", () => { chrome.runtime.openOptionsPage(); window.close(); });
 
 (async () => {
   account = await chrome.runtime.sendMessage({ type: "account" }).catch(() => null) || {};
+  // Waits a moment at most, once a day. Two figures for one PC, a second apart, would look broken.
+  E.applyMarket(PRICES, (await chrome.runtime.sendMessage({ type: "market" }).catch(() => null))?.market);
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readPage });

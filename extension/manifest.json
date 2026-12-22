@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Assay : ce PC d'occasion vaut-il son prix ?",
   "short_name": "Assay",
-  "version": "0.4.0",
-  "description": "Estime la valeur d'un PC d'occasion à partir de l'annonce ouverte. Sans compte, rien ne quitte votre navigateur.",
+  "version": "0.5.0",
+  "description": "Estime la valeur d'un PC d'occasion à partir de l'annonce ouverte. Sans votre accord, aucune annonce ne quitte votre navigateur.",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Ce PC vaut-il son prix ?"

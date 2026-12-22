@@ -1,0 +1,54 @@
+name: Weekly used-price update
+
+on:
+  schedule:
+    - cron: "30 6 * * 1" # every Monday, half an hour after the PassMark sync so the two never push together
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: used-prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Compare asking prices with the estimate
+        run: node scripts/update-used-prices.mjs
+
+      - name: Check the new prices
+        # A push made by a workflow does not start the usual checks, so they run here first.
+        run: |
+          node tests/extension-estimate.test.js
+          node tests/real-adverts.test.js
+          node tests/market.test.mjs
+
+      - name: Save the result if anything changed
+        run: |
+          if git diff --quiet -- market.json; then
+            echo "market.json unchanged - nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market.json
+          git commit -m "chore(prices): weekly used-price update"
+          git pull --rebase
+          git push
+
+      - name: Ask GitHub Pages to publish the new version
+        continue-on-error: true # never fails the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

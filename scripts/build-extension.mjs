@@ -22,7 +22,7 @@ build("extension", manifest => manifest);
 build("extension-firefox", ({ minimum_chrome_version, ...manifest }) => ({
   ...manifest,
   // Firefox has no service workers for extensions: the same script runs as a page after the files it needs.
-  background: { scripts: [...SHARED, "read-page.js", "account.js", "background.js"] },
+  background: { scripts: [...SHARED, "read-page.js", "account.js", "contribute.js", "background.js"] },
   browser_specific_settings: {
     gecko: {
       id: "assay@upsylon3.github.io",
