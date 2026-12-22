@@ -2,10 +2,10 @@
 const $ = id => document.getElementById(id);
 const E = window.AssayEstimate, PRICES = window.ASSAY_USED_PRICES;
 const catalog = E.buildCatalog(window.BUILTIN), pricer = E.createPricer(PRICES, catalog);
-let extra = { vram: null, hdd: 0 }, notes = [];
+let extra = { vram: null, hdd: 0, tier: null, board: null }, notes = [];
 
 const VERDICTS = {
-  good: "Bonne affaire", fair: "Prix correct", high: "Un peu cher", over: "Trop cher",
+  deal: "Bonne affaire", good: "Bon prix", high: "À négocier", over: "Trop cher",
   suspect: "Trop beau pour être vrai ?"
 };
 
@@ -20,13 +20,27 @@ function readPage() {
   };
   document.querySelectorAll('script[type="application/ld+json"]').forEach(s => { try { walk(JSON.parse(s.textContent)); } catch {} });
   const id = u => String(u || "").match(/\d{6,}/)?.[0];
-  // Single-page navigation can leave the previous advert's data behind, so its ID must match the address.
+  // Moving from advert to advert without a reload leaves the first one's data behind, so its ID must match.
   const here = id(location.pathname), offer = p => [p.offers].flat()[0] || {};
   const product = products.find(p => { const other = id(p.url || offer(p).url); return !here || !other ? products.length === 1 : other === here; });
   const plain = html => new DOMParser().parseFromString(String(html || "").replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n"), "text/html").body.textContent;
-  if (product?.description) return { title: product.name || document.title, text: plain(product.description), price: offer(product).price };
-  const main = document.querySelector("main");
-  return { title: document.querySelector("h1")?.innerText || document.title, text: (main?.innerText || "").slice(0, 20000) };
+
+  // The visible page is read as well: the hidden data can be missing, shortened or belong to the last advert.
+  const main = document.querySelector("main") || document.body, h1 = main.querySelector("h1") || document.querySelector("h1");
+  const own = [...main.querySelectorAll('[data-qa-id="adview_description_container"], [data-qa-id^="criteria"]')].map(e => e.innerText);
+  let visible = main.innerText || "";
+  const from = h1 ? visible.indexOf(h1.innerText.trim()) : -1;
+  if (from > 0) visible = visible.slice(from);
+  // Other sellers' adverts sit under the description, and their parts are not this PC's.
+  const others = visible.search(/\n[^\n]{0,40}(?:annonces? (?:similaires?|qui|pourrai)|ces annonces|(?:ses|les|voir (?:ses|les)) autres annonces|d.autres annonces|vous aimerez|peuvent vous intéresser|recherches (?:similaires|associées)|sponsorisé)/i);
+  if (others > 0) visible = visible.slice(0, others);
+  const shown = visible.match(/(\d[\d\s\u00a0\u202f]*(?:,\d{1,2})?)\s*€/);
+  // The first amount after the title is the price; later ones are fees, delivery or the old price.
+  const price = offer(product || {}).price ?? (shown ? shown[1].replace(/[\s\u00a0\u202f]/g, "").replace(",", ".") : null);
+  return {
+    title: product?.name || h1?.innerText || document.title, price,
+    text: [plain(product?.description), ...own, own.length || product?.description ? "" : visible].filter(Boolean).join("\n").slice(0, 20000)
+  };
 }
 
 const number = id => $(id).value.trim() === "" ? null : Number($(id).value);
@@ -40,13 +54,16 @@ function render() {
   if (!r.ok) {
     title.textContent = "Il manque une info";
     $("range").textContent = "";
-    $("detail").textContent = r.missing.map(k => (k === "cpu" ? "Processeur" : "Carte graphique") + (spec[k] ? " sans prix connu" : " à préciser")).join(". ") + ".";
+    $("detail").textContent = r.missing.map(k => (k === "cpu" ? "Processeur" : "Carte graphique") + (spec[k] ? " sans prix connu" : " à préciser")).join(". ") + "." + (notes.length ? " " + notes.join(" ") : "");
     return;
   }
   title.textContent = r.verdict ? VERDICTS[r.verdict] : "Quel est le prix demandé ?";
-  $("range").textContent = `Valeur estimée : ${r.low} à ${r.high} €`;
+  $("range").textContent = `Vaut environ ${r.fair} € (${r.low} à ${r.high} €)`;
   const lines = [...notes];
   if (r.verdict === "suspect") lines.unshift("Bien en dessous de la valeur des pièces. Demandez à voir le PC allumé avant de payer quoi que ce soit.");
+  // A figure to offer is more useful than a label, and the sold value is the honest one.
+  if (r.verdict === "high" || r.verdict === "over") lines.unshift(`Demandé ${Math.round(spec.price - r.fair)} € au-dessus. Proposez plutôt ${r.fair} €.`);
+  if (r.verdict === "deal") lines.unshift(`${Math.round(r.fair - spec.price)} € sous sa valeur.`);
   if (r.assumed.length) lines.push("Non précisé, supposé : " + r.assumed.join(", ") + ".");
   $("detail").textContent = lines.join(" ");
   // textContent throughout: advert text is untrusted and must never become markup.
@@ -59,31 +76,31 @@ function render() {
 
 function show(record) {
   const p = E.read(record, catalog);
-  if (p.kind === "skip") { ask("Pas un PC fixe complet", "Assay n'estime que les PC fixes complets, pas les portables ni les pièces seules."); return; }
+  if (p.kind !== "pc") { ask("Pas un PC fixe complet", "Assay n'estime que les PC fixes complets, pas les portables ni les pièces seules."); return; }
   if (!p.cpu && !p.gpu && !p.cpuChoices.length && !p.gpuChoices.length) { ask("Aucun PC trouvé ici", "Ouvrez une annonce de PC fixe, ou collez son texte."); return; }
   $("cpu").value = p.cpu || ""; $("gpu").value = p.gpu || "";
   $("price").value = p.price ?? ""; $("ram").value = p.ram ?? ""; $("ramType").value = p.ramType || ""; $("ssd").value = p.ssd ?? "";
-  extra = { vram: p.vram, hdd: p.hdd };
-  notes = [];
-  // Naming both candidates beats picking one: upgrades and comparisons mention parts that are not in the PC.
-  if (p.cpuChoices.length > 1) notes.push("Plusieurs processeurs cités : " + p.cpuChoices.join(", ") + ".");
-  if (p.gpuChoices.length > 1) notes.push("Plusieurs cartes graphiques citées : " + p.gpuChoices.join(", ") + ".");
-  if (p.setup === "yes") notes.push("Écran ou périphériques inclus : leur valeur n'est pas comptée.");
+  extra = { vram: p.vram, hdd: p.hdd, tier: p.tier, board: p.board };
+  notes = p.setup ? ["Écran ou périphériques : leur valeur n'est pas comptée."] : [];
+  // When the advert really names two candidates, one click settles it. Guessing would hide the doubt.
+  $("choices").replaceChildren(...[["cpu", p.cpu, p.cpuChoices], ["gpu", p.gpu, p.gpuChoices]].flatMap(([field, pick, names]) => pick ? [] : names.slice(0, 4).map(name => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "choice"; b.textContent = name;
+    b.addEventListener("click", () => { $(field).value = name; if (field === "gpu") extra.vram = null; for (const c of [...$("choices").children]) if (names.includes(c.textContent)) c.remove(); render(); });
+    return b;
+  })));
   $("spec").hidden = false; $("again").hidden = false; $("paste").hidden = true;
   render();
-  if (notes.length && !$("detail").textContent.includes(notes[0])) $("detail").textContent += " " + notes.join(" ");
 }
 
 function ask(title, detail) {
   $("verdict").textContent = title; $("verdict").className = ""; $("range").textContent = ""; $("detail").textContent = detail;
-  $("paste").hidden = false; $("spec").hidden = $("breakdown").hidden = $("again").hidden = true;
+  $("paste").hidden = false; $("choices").replaceChildren(); $("spec").hidden = $("breakdown").hidden = $("again").hidden = true;
 }
 
-for (const [list, rows] of [["cpus", catalog.cpu], ["gpus", catalog.gpu]]) $(list).append(...rows.map(([name]) => new Option("", name)));
+for (const [list, rows] of [["cpus", catalog.cpu], ["gpus", catalog.gpu]]) $(list).append(...(list === "gpus" ? [new Option("", "Aucune")] : []), ...rows.map(([name]) => new Option("", name)));
 $("spec").addEventListener("input", e => {
   // The detected VRAM belongs to the detected card, not to whatever is typed in its place.
   if (e.target.id === "gpu") extra.vram = null;
-  if (["cpu", "gpu"].includes(e.target.id)) notes = [];
   render();
 });
 $("spec").addEventListener("submit", e => e.preventDefault());
