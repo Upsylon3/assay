@@ -5,8 +5,8 @@ const { join } = require("node:path");
 const repo = join(__dirname, "..");
 globalThis.window = globalThis;
 (0, eval)(readFileSync(join(repo, "builtin-parts.js"), "utf8"));
-require("../listing-import.js"); require("../extension/detect.js");
-const prices = require("../extension/used-prices.js"), E = require("../extension/estimate.js");
+require("../listing-import.js"); require("../detect.js");
+const prices = require("../used-prices.js"), E = require("../estimate.js");
 const catalog = E.buildCatalog(globalThis.BUILTIN), pricer = E.createPricer(prices, catalog);
 const run = (title, text = "", price) => { const spec = E.read({ title, text, price }, catalog); return { spec, ...E.estimate(spec, pricer, prices) }; };
 
@@ -49,6 +49,10 @@ Alimentation : Corsair 550 W. Intel UHD Graphics 630.
 Possibilité de mettre une RTX 4070 plus tard. Plus puissant qu'une RTX 2080 Ti.`);
 is(long.spec.cpu, "Ryzen 5 5600X", "long"); is(long.spec.gpu, "RTX 3060 Ti", "long");
 assert.deepEqual([long.spec.ram, long.spec.ssd, long.spec.hdd], [16, 1000, 2000]);
+
+// A model number next to the price is not part of it: "3060 600 €" once meant 3,060,600 euros.
+for (const [text, price] of [["PC Ryzen 5 5600 RTX 3060 600 €", 600], ["PC RTX 4070 1 200 €", 1200], ["PC RTX 3070\n850€", 850], ["PC RTX 4080 1.450,00 €", 1450]])
+  assert.equal(E.read({ title: text.split("\n")[0], text }, catalog).price, price, text);
 
 // Real doubt stays visible, and a missing processor widens the range instead of blocking it.
 const two = run("PC Ryzen 5 5600 RTX 3060 ou RTX 3070");

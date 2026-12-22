@@ -66,6 +66,10 @@
 
   // An assumed part could be half the size or double, so it must widen the range rather than hide in it.
   const UNSTATED = 0.5;
+  // The site's own assumptions, so that a PC with missing details is worth the same in both places.
+  const ASSUMED = { ram: 16, ssd: 1000 };
+  // DDR5-only sockets make the RAM type certain even when the seller omits it.
+  const typeOf = cpu => /^ryzen \d [789]\d{3}|^ultra/.test(norm(cpu)) ? "DDR5" : /^i\d [2-4]\d{3}(?!\d)/.test(norm(cpu)) ? "DDR3" : "DDR4";
   function estimate(spec, pricer, prices) {
     // Only the graphics card is essential: it is the one part whose absence moves the price by hundreds.
     const none = /^aucune/i.test(spec.gpu || "");
@@ -74,11 +78,10 @@
     if (!gpu || spec.cpu && !exact) return { ok: false, missing: [!gpu && "gpu", spec.cpu && !exact && "cpu"].filter(Boolean) };
     const assumed = [], cpu = exact || { value: prices.cpuTier[spec.tier] || prices.cpuUnknown, spread: spec.tier ? 0.4 : UNSTATED, known: false };
     if (!exact) assumed.push(spec.tier ? `processeur moyen de sa gamme` : "processeur moyen");
-    // DDR5-only sockets make the RAM type certain even when the seller omits it.
-    const type = spec.ramType || (/^ryzen \d [789]\d{3}|^ultra/.test(norm(spec.cpu)) ? "DDR5" : /^i\d [2-4]\d{3}(?!\d)/.test(norm(spec.cpu)) ? "DDR3" : "DDR4");
+    const type = spec.ramType || typeOf(spec.cpu);
     const old = type === "DDR4" && /^i\d [6-9]\d{3}(?!\d)|^ryzen \d [12]\d{3}/.test(norm(spec.cpu));
-    const ram = spec.ram ?? (assumed.push("16 Go de RAM"), 16);
-    const ssd = spec.ssd ?? (assumed.push("SSD de 500 Go"), 500);
+    const ram = spec.ram ?? (assumed.push(`${ASSUMED.ram} Go de RAM`), ASSUMED.ram);
+    const ssd = spec.ssd ?? (assumed.push("SSD de 1 To"), ASSUMED.ssd);
     const parts = [
       ...(none ? [] : [{ label: "Carte graphique", ...gpu }]),
       { label: "Processeur", ...cpu },
@@ -111,6 +114,38 @@
     return { ...cached.detect(record), price };
   }
 
-  root.AssayEstimate = { buildCatalog, createPricer, estimate, read };
+  /* The site stores PassMark's own row for each part, while adverts and the popup use tidier names
+     ("RTX 5060 Ti" for "GeForce RTX 5060 Ti 8GB"). Without the exact row, the site could not score the PC. */
+  function partRow(name, rows, vram) {
+    const wanted = norm(name), exact = rows.find(r => r[0] === name) || rows.find(r => !NOT_DESKTOP.test(r[0]) && norm(r[0]) === wanted);
+    if (exact) return [exact[0], exact[1]];
+    const sizes = rows.filter(r => !NOT_DESKTOP.test(r[0]) && norm(r[0]).replace(/ \d+ ?gb$/, "") === wanted);
+    const row = sizes.find(r => Number(r[0].match(/(\d+)\s?GB$/i)?.[1]) === vram) || sizes.sort((a, b) => a[1] - b[1])[0];
+    return row ? [row[0], row[1]] : null;
+  }
+
+  // What a saved listing is worth. The site and the extension both come through here, so they cannot disagree.
+  const ofListing = (it, price, pricer, prices) => estimate({
+    cpu: it.cpuName, gpu: it.gpuName, vram: it.vram || null, board: it.board || null, hdd: it.hdd, price,
+    ram: it.ramUnknown ? null : it.ram, ramType: it.ramUnknown || it.ramTypeUnknown ? null : it.ramType, ssd: it.ssdUnknown ? null : it.ssd
+  }, pricer, prices);
+
+  /* A listing for the site, or null when it could not be scored there. It holds the parts, the price and the
+     link, and deliberately nothing the seller wrote: no title, no description, no name. */
+  function toListing(spec, url, builtin, now = Date.now()) {
+    const cpu = spec.cpu && partRow(spec.cpu, builtin.cpus, null), gpu = spec.gpu && partRow(spec.gpu, builtin.gpus, spec.vram);
+    const link = root.AssayImport.url(url), id = root.AssayImport.key({ sourceUrl: link });
+    if (!cpu || !gpu || !(spec.price > 0) || !id.startsWith("lbc:")) return null;
+    const short = n => n.replace(/^(?:AMD|Intel|GeForce|Radeon)\s+/, "").replace(/\s*@.*$/, "");
+    return {
+      id: id.replace(":", "-"), name: `${short(cpu[0])} + ${short(gpu[0])}`, sourceUrl: link, source: "extension",
+      cpuName: cpu[0], cpuScore: cpu[1], gpuName: gpu[0], gpuScore: gpu[1], vram: spec.vram || null, board: spec.board || null,
+      ram: spec.ram || ASSUMED.ram, ramUnknown: !spec.ram, ramType: spec.ramType || typeOf(spec.cpu), ramTypeUnknown: !spec.ramType,
+      ssd: spec.ssd ?? ASSUMED.ssd, ssdUnknown: spec.ssd == null, hdd: spec.hdd || 0, price: spec.price,
+      setup: false, setupAmt: null, aesthetic: "neutral", favorite: false, available: true, notes: "", description: "", checkedAt: now, updatedAt: now
+    };
+  }
+
+  root.AssayEstimate = { partRow, ofListing, toListing, buildCatalog, createPricer, estimate, read };
   if (typeof module !== "undefined") module.exports = root.AssayEstimate;
 })(typeof window === "undefined" ? globalThis : window);

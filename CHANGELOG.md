@@ -11,14 +11,20 @@ Versions 0.1.0 to 0.8.0 describe untagged milestones. See
 ## [Unreleased]
 
 ### Added
+- Each listing now shows what the PC is worth used and one of five verdicts, in Compare and in the table. The browser extension runs the same files, so both give the same figure. Euro only, because the prices are French.
+- The browser extension can add Leboncoin adverts to an Assay account, with a button or by itself if that is switched on. It sends the parts, price, link and date, never the title, description or seller.
+- A Firefox build of the extension. It passes Mozilla's checker and has not been run in Firefox yet.
 - A browser extension that estimates what the desktop PC in the open advert is worth, from used sales surveyed in October 2026. Details missing from the advert are assumed, named and widen the range. It reads the page when its icon is clicked, or by itself on Leboncoin PC adverts if that is switched on. It sends nothing, and also accepts pasted text. It gives one of five verdicts and, when the price is high, an amount to offer. If an advert names two possible parts, both are offered as buttons. See [docs/EXTENSION.md](docs/EXTENSION.md).
 - With a `SUPABASE_ACCESS_TOKEN` secret, every keep-alive run also checks that Supabase still accepts the token, and fails if it is refused or cannot see the project. An expired or revoked token now shows up the same day instead of when a paused project needs restoring. New tests run the keep-alive against a local fake Supabase.
 
 ### Changed
+- Resale value now compares a PC's used worth with its price. The previous parts-share index remains the fallback when a compared listing has a part with no used price.
 - The Supabase keep-alive and the weekly PassMark sync run on Node.js 22, like every other workflow. Node.js 20 is past its end of life.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#check-that-the-schedules-run) explains how to check that the scheduled workflows actually run, and how to restart one whose schedule GitHub has not registered.
 
 ### Fixed
+- A model number written just before the price is no longer read as part of it: "RTX 3060 700 €" was taken as 3,060,700.
+- Importing an advert understands more of sellers' shorthand and ignores parts that are only mentioned, such as a possible upgrade.
 - Importing an advert no longer reads an RTX 5060 Ti or RX 9060 XT as the plain, slower card. PassMark lists these only per memory size, so the draft now asks for the exact model.
 
 ## [0.9.0] — Reviewed imports and workload comparisons

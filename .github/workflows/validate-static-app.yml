@@ -47,9 +47,13 @@ jobs:
           node --check listing-workflow.js
           node --check browser-collector.js
           node --check draft-sync.js
+          node --check used-prices.js
+          node --check detect.js
+          node --check estimate.js
           node tests/listing-import.test.js
           node tests/draft-sync.test.js
           node tests/extension-estimate.test.js
+          node tests/extension-account.test.js
           node scripts/build-extension.mjs
       - name: Run listing entry regression tests
         run: |

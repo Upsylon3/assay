@@ -5,6 +5,7 @@
 ## Two scores, two questions
 
 - **Performance index** asks how the CPU and GPU compare with the selected reference PC for the selected workload.
+- **Used worth** is what the PC's parts sell for used in France, as a range, with a verdict on the effective price. The browser extension shares this estimate. See [EXTENSION.md](EXTENSION.md#how-the-estimate-works). Resale value ranks by used worth divided by effective price. If any compared available listing has a part with no used price, or the currency is not the euro, every listing uses the value index below instead, so rankings never mix two scales.
 - **Value index** is a parts-value heuristic, not a predicted selling price or profit. It retains the app's market-price-share model and adjusts for RAM/storage market value and the optional aesthetics setting. It is not used as a proxy for raw performance.
 - **Value per currency** divides the value index by effective price.
 - **Performance per currency** divides the workload performance index by effective price.
