@@ -11,7 +11,7 @@ Versions 0.1.0 to 0.8.0 describe untagged milestones. See
 ## [Unreleased]
 
 ### Added
-- A browser extension that estimates what the desktop PC in the open advert is worth, from used sales surveyed in October 2026. Details missing from the advert are assumed, named and widen the range. It reads the page only when its icon is clicked, sends nothing, and also accepts pasted text. It gives one of five verdicts and, when the price is high, an amount to offer. If an advert names two possible parts, both are offered as buttons. See [docs/EXTENSION.md](docs/EXTENSION.md).
+- A browser extension that estimates what the desktop PC in the open advert is worth, from used sales surveyed in October 2026. Details missing from the advert are assumed, named and widen the range. It reads the page when its icon is clicked, or by itself on Leboncoin PC adverts if that is switched on. It sends nothing, and also accepts pasted text. It gives one of five verdicts and, when the price is high, an amount to offer. If an advert names two possible parts, both are offered as buttons. See [docs/EXTENSION.md](docs/EXTENSION.md).
 - With a `SUPABASE_ACCESS_TOKEN` secret, every keep-alive run also checks that Supabase still accepts the token, and fails if it is refused or cannot see the project. An expired or revoked token now shows up the same day instead of when a paused project needs restoring. New tests run the keep-alive against a local fake Supabase.
 
 ### Changed

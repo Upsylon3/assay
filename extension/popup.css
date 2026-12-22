@@ -18,3 +18,4 @@ button{padding:8px 14px;border:0;border-radius:6px;background:var(--good);color:
 :focus-visible{outline:2px solid var(--good);outline-offset:2px}
 summary{cursor:pointer;color:var(--muted)}table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #choices{display:flex;flex-wrap:wrap;gap:6px}#choices:empty{display:none}.choice{padding:5px 10px;background:none;border:1px solid var(--good);color:var(--good);font-weight:400;font-size:13px}
+#autoRow{display:flex;gap:9px;align-items:flex-start;padding-top:12px;border-top:1px solid var(--line);color:var(--text);font-size:13px;cursor:pointer}#auto{width:16px;height:16px;margin:2px 0 0;flex:none;accent-color:var(--good)}#autoRow small{display:block;color:var(--muted);font-size:12px}

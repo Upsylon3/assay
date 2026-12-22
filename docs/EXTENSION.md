@@ -9,6 +9,13 @@ shows a range, not a single figure.
 Run `node scripts/build-extension.mjs`. In Chrome, open `chrome://extensions`, turn
 on Developer mode, choose **Load unpacked** and select `dist/extension`.
 
+## Opening by itself
+
+A switch in the popup opens it automatically on Leboncoin adverts in the computer
+category. It is off by default, because it reads adverts without a click and Chrome
+asks for access to leboncoin.fr. The popup opens once per advert, only for desktop PCs
+with a graphics card, and only in the window in front. It needs Chrome 127 or later.
+
 ## How it finds the parts
 
 `extension/detect.js` looks for the shape of a model number, then checks that the
@@ -50,6 +57,7 @@ adverts ask more than sold ones went for, so few of them are real bargains.
   PC sales.
 - Leboncoin's terms prohibit extracting adverts with any tool. Reading one open page
   on request, without storing or sending it, reduces the exposure but is not permission.
+  Automatic opening reads more pages without a click, so it is the more exposed mode.
 - The curves are our own fits of sales medians published by Zeus PC, credited in the
   extension. Their table is not included, because their page gives no reuse licence.
 
