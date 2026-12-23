@@ -13,6 +13,7 @@ Versions 0.1.0 to 0.8.0 describe untagged milestones. See
 ### Added
 - The extension has a "Signaler une erreur" button for adverts it misread. A page shows what will be sent, with an editable title, and nothing leaves before the person clicks Envoyer.
 - Used prices can follow the market between surveys. With an option that is off by default, the extension sends the gap between asking price and estimate, with no account attached. Every Monday, a generation of graphics cards with at least 30 adverts and a move of 5% or more is corrected in `market.json`, by at most 10%. See [docs/EXTENSION.md](docs/EXTENSION.md#weekly-price-updates).
+- The estimate reads the power supply when the advert gives its wattage. An 850 W Gold one adds about 30 EUR, and a small or basic one takes a few euros off.
 - The 66 real advert titles used to tune detection now run as a test on every change.
 - Each listing now shows what the PC is worth used and one of five verdicts, in Compare and in the table. The browser extension runs the same files, so both give the same figure. Euro only, because the prices are French.
 - The browser extension can add Leboncoin adverts to an Assay account, with a button or by itself if that is switched on. It sends the parts, price, link and date, never the title, description or seller.

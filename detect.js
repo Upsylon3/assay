@@ -119,6 +119,23 @@
     return { ssd: sum("ssd"), hdd: sum("hdd"), any: unique.length > 0 };
   }
 
+  /* The power supply, when the seller gives its wattage. In the title a bare "850W" can mean nothing else. In the text it
+     needs the word nearby, because watts also describe what a graphics card draws or what a card's maker recommends. */
+  const PSU = /\b(?:alim(?:entation)?s?|psu|bloc d.alim\w*)\b/, BADGE = /\b(?:gold|platin(?:e|um)|titanium)\b/;
+  function psu(title, body) {
+    for (const [text, bare] of [[title, true], [body, false]]) for (const line of text.split("\n")) {
+      const named = PSU.test(line);
+      // Without a "W", only a model name such as RM850x on a power supply line is safe.
+      const hits = [...line.matchAll(/(?<!\d|\d[.,])(\d{3,4})\s?w(?:atts?)?(?![a-z\d])/g)].concat(named ? [...line.matchAll(/\b(?:rm|cx|gx|vs|tx|hx|mwe|a|p)[- ]?(\d{3,4})[a-z]{0,2}\b/g)] : []);
+      for (const m of hits) {
+        const w = +m[1], near = line.slice(Math.max(0, m.index - 45), m.index + m[0].length + 35);
+        if (w < 300 || w > 1600 || w % 10 || /recommand|minimum|conseill|consomm|\btdp\b|chargeur|enceinte|\bson\b/.test(near)) continue;
+        if (bare || PSU.test(near) || BADGE.test(near) || /bronze|80\s?(?:\+|plus)|modulaire/.test(near)) return { w, gold: BADGE.test(near) || /\b(?:rm|gx|hx)[- ]?\d{3}/.test(near) };
+      }
+    }
+    return null;
+  }
+
   const LAPTOP = /\b(portables?|laptop|macbook|notebook|loq|thinkpad|ideapad|zephyrus|vivobook|katana|nitro (?:5|v)|1[3-8](?:[.,]\d)? ?pouces portable)\b/;
   const COMPONENT = /^\W*(?:vends?\s+)?(carte graphique|carte mere|processeur|barrettes?|memoire|ram|ecran|moniteur|ssd|disque dur|boitier|alimentation|gpu|cpu|ventirad|kit)\b/;
 
@@ -138,12 +155,13 @@
       const ddr = [...new Set([...t.matchAll(/(?<!g)ddr\s?([345])/g)].map(m => "DDR" + m[1]))];
       const vram = !gpu.pick ? null : gpuHits(t, gpus).filter(h => h.name === gpu.pick).map(h => t.slice(h.end, h.end + 45).match(/^[^\n/|+•,;-]{0,28}?\b(\d{1,2})\s?(?:go|gb|g)\b(?!\s*(?:de\s*)?(?:ram|ddr))/)).find(Boolean);
       // "RTX 3060 16 Go": that card never had 16 GB, so the seller means the PC's own memory.
-      const size = vram ? Number(vram[1]) : null, ofPc = size >= 16 && !BIG_CARD.test(gpu.pick);
+      const size = vram ? Number(vram[1]) : null, power = psu(title, body), ofPc = size >= 16 && !BIG_CARD.test(gpu.pick);
       return {
         kind, cpu: cpu.pick, gpu: gpu.pick || (noGpu ? "Aucune" : null), cpuChoices: cpu.options, gpuChoices: gpu.options, tier,
         vram: ofPc ? null : size, ram: ram ?? (ofPc ? size : null), ramType: ddr.length === 1 ? ddr[0] : /\b(?:5200|5600|6000|6400|7200)\s?(?:mhz|mt|cl?\s?\d\d)/.test(t) ? "DDR5" : null,
         ssd: drive.any ? drive.ssd : null, hdd: drive.hdd,
         board: /\b(?:z790|z890|x870e?)\b/.test(t) ? "high" : null,
+        psu: power?.w || null, psuGold: !!power?.gold,
         setup: /\b(?:ecrans?|moniteur|clavier|souris|setup|peripheriques)\b/.test(title) || /(?:ecran|moniteur|clavier|souris)[^\n.]{0,20}(?:inclus|fourni|compris|offert)/.test(t)
       };
     };

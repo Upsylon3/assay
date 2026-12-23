@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const E = window.AssayEstimate, PRICES = window.ASSAY_USED_PRICES;
 const catalog = E.buildCatalog(window.BUILTIN), pricer = E.createPricer(PRICES, catalog);
-let extra = { vram: null, hdd: 0, tier: null, board: null }, notes = [], page = null, account = {}, edited = false, first = null;
+let extra = { vram: null, hdd: 0, tier: null, board: null, psu: null, psuGold: false }, notes = [], page = null, account = {}, edited = false, first = null;
 
 const VERDICTS = {
   deal: "Bonne affaire", good: "Bon prix", high: "À négocier", over: "Trop cher",
@@ -73,7 +73,7 @@ function show(record) {
   if (!p.cpu && !p.gpu && !p.cpuChoices.length && !p.gpuChoices.length) { ask("Aucun PC trouvé ici", "Ouvrez une annonce de PC fixe, ou collez son texte."); return; }
   $("cpu").value = p.cpu || ""; $("gpu").value = p.gpu || "";
   $("price").value = p.price ?? ""; $("ram").value = p.ram ?? ""; $("ramType").value = p.ramType || ""; $("ssd").value = p.ssd ?? "";
-  extra = { vram: p.vram, hdd: p.hdd, tier: p.tier, board: p.board };
+  extra = { vram: p.vram, hdd: p.hdd, tier: p.tier, board: p.board, psu: p.psu, psuGold: p.psuGold };
   notes = p.setup ? ["Écran ou périphériques : leur valeur n'est pas comptée."] : [];
   // When the advert really names two candidates, one click settles it. Guessing would hide the doubt.
   $("choices").replaceChildren(...[["cpu", p.cpu, p.cpuChoices], ["gpu", p.gpu, p.gpuChoices]].flatMap(([field, pick, names]) => pick ? [] : names.slice(0, 4).map(name => {
@@ -85,7 +85,7 @@ function show(record) {
   render();
   // Kept as first read: a report is about what Assay got wrong, not about the person's corrections.
   const spec = current(), r = E.estimate(spec, pricer, PRICES);
-  first = { advert: String(record.title || "").trim().slice(0, 300), found: { cpu: p.cpu, gpu: p.gpu, vram: p.vram, ram: p.ram, ramType: p.ramType, ssd: p.ssd, price: p.price, fair: r.ok ? r.fair : null } };
+  first = { advert: String(record.title || "").trim().slice(0, 300), found: { cpu: p.cpu, gpu: p.gpu, vram: p.vram, ram: p.ram, ramType: p.ramType, ssd: p.ssd, psu: p.psu, price: p.price, fair: r.ok ? r.fair : null } };
   $("wrong").hidden = false;
   const sample = account.share && page && E.toSample({ ...p, ...spec, setup: p.setup }, r, page, PRICES);
   if (sample) chrome.runtime.sendMessage({ type: "sample", sample }).catch(() => {});
