@@ -49,6 +49,11 @@
     // Boards for early Ryzen and Intel before the 10th generation have no survey. About 60 open adverts from
     // December 2026, corrected for the gap between asking and selling, put the whole group near 90 EUR.
     platform: { DDR3: 90, old: 90, DDR4: 160, DDR5: 187 }, highBoardExtra: 90,
+    /* `assumed` is the share of `platform` that stands for an unnamed power supply. When the advert names one, its own
+       price replaces that share. The 650 to 850 W figures are medians of about 45 used ones on sale in December 2026,
+       less 15% because sellers rarely get what they ask. The first and last rows had too few adverts, so they are half
+       of new prices. Each row: from this many watts, any or no badge, 80+ Gold or better. */
+    psu: { assumed: 33, rows: [[1000, 60, 75], [800, 42, 64], [700, 40, 48], [600, 38, 42], [0, 25, 35]] },
     // When only the tier is known ("Ryzen 5"), the middle of what that tier sells for.
     cpuTier: { 3: 45, 5: 85, 7: 145, 9: 210 }, cpuUnknown: 100
   };

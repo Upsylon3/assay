@@ -79,7 +79,9 @@ every change, so a fix for one advert cannot quietly break another.
 
 1. A few well-known CPUs and GPUs use a quoted price. Every other part uses a price
    curve fitted to its own generation, in `used-prices.js`.
-2. RAM, storage and an amount for the board, power supply and case are added.
+2. RAM, storage and an amount for the board, power supply and case are added. If the
+   advert gives the power supply's wattage, its own price replaces its share of that
+   amount. The board and case are never read, apart from Z790, Z890 and X870 boards.
 3. The range combines the likely error of each part.
 
 Only the graphics card is required. A missing CPU, RAM or SSD is assumed, named and
@@ -101,8 +103,8 @@ adverts ask more than sold ones went for, so few of them are real bargains.
 
 - The Firefox build passes Mozilla's checker but has not been run in Firefox yet.
 - Prices were surveyed in October 2026. Weekly corrections follow the market only once
-  enough people share price gaps. Power supply, case and SSD
-  figures are half of new prices, not a survey.
+  enough people share price gaps. Case, SSD and
+  most power supply figures are half of new prices, not a survey.
 - There is no survey of complete PCs, so the total has not been checked against real
   PC sales.
 - Leboncoin's terms prohibit extracting adverts with any tool. Reading one open page

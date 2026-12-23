@@ -107,12 +107,14 @@
     const old = type === "DDR4" && /^i\d [6-9]\d{3}(?!\d)|^ryzen \d [12]\d{3}/.test(norm(spec.cpu));
     const ram = spec.ram ?? (assumed.push(`${ASSUMED.ram} Go de RAM`), ASSUMED.ram);
     const ssd = spec.ssd ?? (assumed.push("SSD de 1 To"), ASSUMED.ssd);
+    const psu = spec.psu ? prices.psu.rows.find(r => spec.psu >= r[0]) : null;
     const parts = [
       ...(none ? [] : [{ label: "Carte graphique", ...gpu }]),
       { label: "Processeur", ...cpu },
       { label: `RAM ${ram} Go ${type}`, value: ram * prices.ramPerGB[type], spread: spec.ram != null ? 0.12 : UNSTATED, known: spec.ram != null },
       { label: "Stockage", value: ssd * prices.ssdPerGB + (spec.hdd || 0) * prices.hddPerGB, spread: spec.ssd != null ? 0.25 : UNSTATED, known: spec.ssd != null },
-      { label: "Carte mère, alim, boîtier", value: prices.platform[old ? "old" : type] + (spec.board === "high" ? prices.highBoardExtra : 0), spread: 0.2, known: false }
+      ...(psu ? [{ label: `Alimentation ${spec.psu} W${spec.psuGold ? " Gold ou mieux" : ""}`, value: psu[spec.psuGold ? 2 : 1], spread: 0.3, known: true }] : []),
+      { label: psu ? "Carte mère, boîtier" : "Carte mère, alim, boîtier", value: prices.platform[old ? "old" : type] - (psu ? prices.psu.assumed : 0) + (spec.board === "high" ? prices.highBoardExtra : 0), spread: 0.2, known: false }
     ];
     // Applied to every part, so the breakdown still adds up to the total.
     const factor = !none && prices.market?.[family.gpu(norm(spec.gpu))]?.factor || 1;
@@ -154,7 +156,7 @@
 
   // What a saved listing is worth. The site and the extension both come through here, so they cannot disagree.
   const ofListing = (it, price, pricer, prices) => estimate({
-    cpu: it.cpuName, gpu: it.gpuName, vram: it.vram || null, board: it.board || null, hdd: it.hdd, price,
+    cpu: it.cpuName, gpu: it.gpuName, vram: it.vram || null, board: it.board || null, psu: it.psu || null, psuGold: !!it.psuGold, hdd: it.hdd, price,
     ram: it.ramUnknown ? null : it.ram, ramType: it.ramUnknown || it.ramTypeUnknown ? null : it.ramType, ssd: it.ssdUnknown ? null : it.ssd
   }, pricer, prices);
 
@@ -167,7 +169,7 @@
     const short = n => n.replace(/^(?:AMD|Intel|GeForce|Radeon)\s+/, "").replace(/\s*@.*$/, "");
     return {
       id: id.replace(":", "-"), name: `${short(cpu[0])} + ${short(gpu[0])}`, sourceUrl: link, source: "extension",
-      cpuName: cpu[0], cpuScore: cpu[1], gpuName: gpu[0], gpuScore: gpu[1], vram: spec.vram || null, board: spec.board || null,
+      cpuName: cpu[0], cpuScore: cpu[1], gpuName: gpu[0], gpuScore: gpu[1], vram: spec.vram || null, board: spec.board || null, psu: spec.psu || null, psuGold: !!spec.psuGold,
       ram: spec.ram || ASSUMED.ram, ramUnknown: !spec.ram, ramType: spec.ramType || typeOf(spec.cpu), ramTypeUnknown: !spec.ramType,
       ssd: spec.ssd ?? ASSUMED.ssd, ssdUnknown: spec.ssd == null, hdd: spec.hdd || 0, price: spec.price,
       setup: false, setupAmt: null, aesthetic: "neutral", favorite: false, available: true, notes: "", description: "", checkedAt: now, updatedAt: now

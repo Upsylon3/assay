@@ -52,7 +52,7 @@
     const at = entries.findIndex(same), old = entries[at];
     if (old) {
       if (!manual && old.price === listing.price) return { state: "saved" };
-      const specs = manual ? Object.fromEntries(["cpuName", "cpuScore", "gpuName", "gpuScore", "vram", "board", "ram", "ramUnknown", "ramType", "ramTypeUnknown", "ssd", "ssdUnknown", "hdd"].map(k => [k, listing[k]])) : {};
+      const specs = manual ? Object.fromEntries(["cpuName", "cpuScore", "gpuName", "gpuScore", "vram", "board", "psu", "psuGold", "ram", "ramUnknown", "ramType", "ramTypeUnknown", "ssd", "ssdUnknown", "hdd"].map(k => [k, listing[k]])) : {};
       const next = { ...old, ...specs, price: listing.price, checkedAt: now, updatedAt: Math.max(now, (old.updatedAt || 0) + 1) };
       return { state: "saved", entries: entries.map((e, i) => i === at ? next : e) };
     }

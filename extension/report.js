@@ -10,7 +10,7 @@ let found = {};
   if (!report) { $("send").disabled = true; $("state").textContent = "Ouvrez une annonce, puis cliquez sur « Signaler une erreur » dans Assay."; return; }
   found = report.found; $("advert").value = report.advert;
   const f = found;
-  $("found").textContent = [f.cpu || "processeur inconnu", (f.gpu || "carte graphique inconnue") + (f.vram ? ` (${f.vram} Go)` : ""), f.ram != null ? `${f.ram} Go de RAM${f.ramType ? " " + f.ramType : ""}` : "RAM inconnue", f.ssd != null ? `SSD ${f.ssd} Go` : "SSD inconnu", f.price ? `${f.price} €` : "prix inconnu", f.fair ? `estimé ${f.fair} €` : "sans estimation"].join(", ");
+  $("found").textContent = [f.cpu || "processeur inconnu", (f.gpu || "carte graphique inconnue") + (f.vram ? ` (${f.vram} Go)` : ""), f.ram != null ? `${f.ram} Go de RAM${f.ramType ? " " + f.ramType : ""}` : "RAM inconnue", f.ssd != null ? `SSD ${f.ssd} Go` : "SSD inconnu", ...(f.psu ? [`alimentation ${f.psu} W`] : []), f.price ? `${f.price} €` : "prix inconnu", f.fair ? `estimé ${f.fair} €` : "sans estimation"].join(", ");
 })();
 
 $("report").addEventListener("submit", async event => {

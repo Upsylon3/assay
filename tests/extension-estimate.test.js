@@ -56,6 +56,19 @@ assert.deepEqual([long.spec.ram, long.spec.ssd, long.spec.hdd], [16, 1000, 2000]
 for (const [text, price] of [["PC Ryzen 5 5600 RTX 3060 600 €", 600], ["PC RTX 4070 1 200 €", 1200], ["PC RTX 3070\n850€", 850], ["PC RTX 4080 1.450,00 €", 1450]])
   assert.equal(E.read({ title: text.split("\n")[0], text }, catalog).price, price, text);
 
+// The power supply: read when named, never taken from what a card draws or needs.
+for (const [title, text, w, gold] of [
+  ["PC Ryzen 5 5600 RTX 3060 850W Gold", "", 850, true], ["PC gamer 7800x3d.7800xt.ddr5 32go.b650 .850w gold", "", 850, true],
+  ["PC RTX 3060", "Alimentation : Corsair 550 W", 550, false], ["PC RTX 3060", "Alim be quiet! 650W 80+ Bronze", 650, false],
+  ["PC RTX 3060", "Alimentation Corsair RM850x", 850, true], ["PC RTX 3060", "Alimentation : MSI MAG A650BN 650 watts - 80 Plus Gold", 650, true],
+  ["PC RTX 3060", "La carte consomme 170W, alimentation 550W recommandée", null, false], ["PC RTX 4090", "Carte de 450W, très puissante", null, false],
+  ["PC RTX 3060", "Alimentation neuve", null, false], ["PC RTX 3060", "Enceintes 500W offertes", null, false], ["PC RTX 3060 750€", "", null, false]
+]) { const { spec } = run(title, text); assert.deepEqual([spec.psu, spec.psuGold], [w, gold], `${title} | ${text}`); }
+const psu = extra => run("PC Ryzen 5 5600 RTX 3060 16 Go DDR4 SSD 1 To " + extra);
+assert.equal(psu("850W Gold").fair - psu("").fair, 30);
+assert.ok(psu("450W").fair < psu("").fair);
+assert.equal(E.ofListing(E.toListing({ ...psu("850W Gold").spec, price: 600 }, "https://www.leboncoin.fr/ad/ordinateurs/2800000001", globalThis.BUILTIN), 600, pricer, prices).fair, psu("850W Gold").fair, "a saved listing keeps its power supply");
+
 // Real doubt stays visible, and a missing processor widens the range instead of blocking it.
 const two = run("PC Ryzen 5 5600 RTX 3060 ou RTX 3070");
 assert.equal(two.ok, false); assert.equal(two.spec.gpuChoices.length, 2);
