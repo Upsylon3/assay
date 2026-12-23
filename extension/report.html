@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signaler une erreur</title><link rel="stylesheet" href="popup.css"></head>
+<body class="options">
+<header><strong>Assay</strong><span>Signaler une erreur</span></header>
+<main>
+ <section><h1>Qu'est-ce qui est faux ?</h1>
+  <form id="report">
+   <label class="wide">Titre de l'annonce<input id="advert" maxlength="300" minlength="3" required></label>
+   <div class="wide"><p class="note">Assay a lu :</p><p id="found"></p></div>
+   <label class="wide">Ce qui ne va pas (facultatif)<textarea id="note" rows="3" maxlength="500" placeholder="C'est une RTX 3060 Ti, pas une 3060"></textarea></label>
+   <button id="send">Envoyer</button><p id="state" role="status"></p>
+  </form>
+ </section>
+ <p class="note">Seul ce qui est affiché ici est envoyé, avec la version d'Assay, sans votre nom ni votre compte. Retirez du titre ce que vous ne voulez pas partager. <a href="https://upsylon3.github.io/assay/privacy.html" target="_blank" rel="noopener">Confidentialité</a></p>
+</main>
+<script src="report.js"></script>
+</body></html>

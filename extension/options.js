@@ -5,8 +5,9 @@ const SITE = { origins: ["https://www.leboncoin.fr/*"] };
 const FIREFOX = !!chrome.runtime.getManifest().browser_specific_settings;
 
 async function render() {
-  const { email, autoOpen, autoSave } = await ask({ type: "account" }), allowed = await chrome.permissions.contains(SITE);
+  const { email, autoOpen, autoSave, share } = await ask({ type: "account" }), allowed = await chrome.permissions.contains(SITE);
   $("autoOpen").checked = autoOpen && allowed; $("autoSave").checked = autoSave && allowed && !!email; $("autoSave").disabled = !email;
+  $("share").checked = share;
   $("signIn").hidden = !!email; $("signedIn").hidden = !email; $("who").textContent = email || "";
   $("saveHelp").textContent = (email ? "" : "Connectez-vous d'abord. ") + "Assay garde la config, le prix et le lien. Rien sur le vendeur.";
 }
@@ -22,6 +23,12 @@ for (const name of ["autoOpen", "autoSave"]) $(name).addEventListener("change", 
     // Access to Leboncoin is handed back as soon as neither option needs it.
     if (!$("autoOpen").checked && !$("autoSave").checked) await chrome.permissions.remove(SITE);
   }
+  render();
+});
+
+$("share").addEventListener("change", async () => {
+  const wanted = $("share").checked, agreed = wanted && FIREFOX ? chrome.permissions.request({ data_collection: ["websiteContent"] }).catch(() => false) : Promise.resolve(true);
+  await chrome.storage.local.set({ share: wanted && await agreed });
   render();
 });
 

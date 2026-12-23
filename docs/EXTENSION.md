@@ -16,8 +16,8 @@ Run `node scripts/build-extension.mjs`. It builds two folders:
 
 ## Automatic options
 
-Both are on the settings page and off by default, because they read Leboncoin computer
-adverts without a click. The browser asks for access to leboncoin.fr when one is
+All are on the settings page and off by default. The first two read Leboncoin computer
+adverts without a click, so the browser asks for access to leboncoin.fr when one is
 switched on, and that access is handed back when both are off.
 
 - **Open the estimate:** once per advert, only for desktop PCs with a graphics card.
@@ -26,6 +26,37 @@ switched on, and that access is handed back when both are off.
   price are known. Only the parts, price, link and date are sent, never the title,
   description or seller. Seeing the advert again only updates the price, so edits made
   on the site are kept, and a deleted listing does not come back by itself.
+
+- **Share the price gap:** for each Leboncoin advert estimated in the popup, sends the
+  card's generation, the asking price as a share of the estimate, the price revision and
+  a fingerprint of the advert's number. No account is attached. See
+  [Weekly price updates](#weekly-price-updates).
+
+## Error reports
+
+**Signaler une erreur** opens a page showing the advert's title, which can be edited, and
+what Assay read. It is sent only when the person clicks **Envoyer**. Read the reports in
+the `detection_reports` table of the Supabase dashboard; the API cannot read them back.
+To fix one, add its title to `tests/fixtures/real-adverts.json` with the right answer,
+watch the test fail, then correct `detect.js`.
+
+## Weekly price updates
+
+Every Monday, `scripts/update-used-prices.mjs` compares what adverts ask with the
+estimate, one graphics card generation at a time. In December 2026, 56 open adverts asked
+12% more than the estimate, so that gap is the starting point. If a generation moves by
+5% or more, whole PCs of that generation are corrected in `market.json`.
+
+- A generation needs 30 different adverts in 90 days. Until then its prices stay as
+  surveyed.
+- One run moves a price by 10% at most, and never beyond 80 to 125% of the survey. At
+  that limit the run warns that a new survey is due.
+- The site uses the file at once. The extension downloads it once a day, so a price
+  update needs no new store release.
+
+Samples come from anyone and can be forged. The limits above, one row per advert and an
+hourly ceiling keep the damage small, but look at a surprising change before trusting it.
+The correction assumes that the gap between asking and selling prices stays the same.
 
 ## One estimate for the site and the extension
 
@@ -41,7 +72,8 @@ If two candidates are equally likely, the popup offers both as buttons.
 
 It was tuned on 66 advert titles, then tried on 47 new ones: 39 were fully right (CPU,
 GPU, RAM and SSD). Those eight misses are fixed, so all 47 now pass, but expect new
-adverts to land nearer the first figure.
+adverts to land nearer the first figure. `tests/real-adverts.test.js` runs the 66 titles on
+every change, so a fix for one advert cannot quietly break another.
 
 ## How the estimate works
 
@@ -68,7 +100,8 @@ adverts ask more than sold ones went for, so few of them are real bargains.
 ## Limits
 
 - The Firefox build passes Mozilla's checker but has not been run in Firefox yet.
-- Prices were surveyed in October 2026 and go stale. Power supply, case and SSD
+- Prices were surveyed in October 2026. Weekly corrections follow the market only once
+  enough people share price gaps. Power supply, case and SSD
   figures are half of new prices, not a survey.
 - There is no survey of complete PCs, so the total has not been checked against real
   PC sales.

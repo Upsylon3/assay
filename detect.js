@@ -75,6 +75,8 @@
 
   // Splits text where sellers separate parts, so that each capacity stays with its own label.
   const pieces = t => t.split(/\n|[;|•·]|,(?!\d)|\s[-/+]\s|(?<=[a-z\d])\s?[+/]\s?(?=[a-z\d])|\s-(?=\w)|(?<=\w)-\s/).map(s => s.trim()).filter(Boolean);
+  // Every desktop card of the generations we price that was sold with 16 GB or more.
+  const BIG_CARD = /(?:rtx (?:3090|4060 ti|4070 ti super|4080|4090|5060 ti|5070 ti|5080|5090)|rx (?:68|69|76\d\d xt|78|79|90[67]))|radeon vii|arc/i;
   const DISK = /\b(ssd|nvme|m\.?2|hdd|disque|stockage)\b/, MEMORY = /\b(ram|memoire|ddr[345]|barrettes?|dimm|vengeance|trident|ripjaws|fury)\b/, CARD = /\b(rtx|gtx|rx|vram|gddr\d?x?|geforce|radeon|carte graphique|gpu|cg)\b/;
 
   function memory(t) {
@@ -135,9 +137,11 @@
       const a = disks(title), b = disks(body), drive = b.any && b.ssd + b.hdd >= a.ssd + a.hdd ? b : a;
       const ddr = [...new Set([...t.matchAll(/(?<!g)ddr\s?([345])/g)].map(m => "DDR" + m[1]))];
       const vram = !gpu.pick ? null : gpuHits(t, gpus).filter(h => h.name === gpu.pick).map(h => t.slice(h.end, h.end + 45).match(/^[^\n/|+•,;-]{0,28}?\b(\d{1,2})\s?(?:go|gb|g)\b(?!\s*(?:de\s*)?(?:ram|ddr))/)).find(Boolean);
+      // "RTX 3060 16 Go": that card never had 16 GB, so the seller means the PC's own memory.
+      const size = vram ? Number(vram[1]) : null, ofPc = size >= 16 && !BIG_CARD.test(gpu.pick);
       return {
         kind, cpu: cpu.pick, gpu: gpu.pick || (noGpu ? "Aucune" : null), cpuChoices: cpu.options, gpuChoices: gpu.options, tier,
-        vram: vram ? Number(vram[1]) : null, ram, ramType: ddr.length === 1 ? ddr[0] : /\b(?:5200|5600|6000|6400|7200)\s?(?:mhz|mt|cl?\s?\d\d)/.test(t) ? "DDR5" : null,
+        vram: ofPc ? null : size, ram: ram ?? (ofPc ? size : null), ramType: ddr.length === 1 ? ddr[0] : /\b(?:5200|5600|6000|6400|7200)\s?(?:mhz|mt|cl?\s?\d\d)/.test(t) ? "DDR5" : null,
         ssd: drive.any ? drive.ssd : null, hdd: drive.hdd,
         board: /\b(?:z790|z890|x870e?)\b/.test(t) ? "high" : null,
         setup: /\b(?:ecrans?|moniteur|clavier|souris|setup|peripheriques)\b/.test(title) || /(?:ecran|moniteur|clavier|souris)[^\n.]{0,20}(?:inclus|fourni|compris|offert)/.test(t)

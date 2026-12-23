@@ -69,6 +69,31 @@
   // The site's own assumptions, so that a PC with missing details is worth the same in both places.
   const ASSUMED = { ram: 16, ssd: 1000 };
   // DDR5-only sockets make the RAM type certain even when the seller omits it.
+  const FACTOR = { min: 0.8, max: 1.25 };
+  /* market.json moves whole PCs of one generation up or down between two surveys. It is downloaded, so it is
+     checked like any outside data: another survey's file, an unknown generation or a wild factor changes nothing. */
+  function applyMarket(prices, market) {
+    const clean = {};
+    if (market?.survey === prices.survey) for (const gen of Object.keys(prices.curves.gpu)) {
+      const m = market.generations?.[gen];
+      if (m && Number.isInteger(m.rev) && m.rev > 0 && m.factor >= FACTOR.min && m.factor <= FACTOR.max) clean[gen] = { factor: m.factor, rev: m.rev };
+    }
+    prices.market = clean;
+    return prices;
+  }
+
+  /* What one advert says about the market, and nothing else: the card's generation, the asking price as a share of
+     our estimate, and which revision of our prices that was. Null when the comparison would mislead. */
+  function toSample(spec, result, url, prices) {
+    const id = root.AssayImport.key({ sourceUrl: root.AssayImport.url(url) }), gen = spec.gpu && family.gpu(norm(spec.gpu));
+    // A monitor or keyboard in the price, or a guessed processor, says nothing about what the PC's parts go for.
+    if (!result.ok || !gen || !spec.cpu || spec.setup || !(spec.price > 0) || !id.startsWith("lbc:")) return null;
+    const ratio = Math.round(spec.price / result.fair * 1000) / 1000;
+    // Fake adverts and typing mistakes are not the market.
+    if (ratio < 0.55 || ratio > 2.5) return null;
+    return { advert: id, gen, ratio, model: `${prices.survey}.${prices.market?.[gen]?.rev || 0}` };
+  }
+
   const typeOf = cpu => /^ryzen \d [789]\d{3}|^ultra/.test(norm(cpu)) ? "DDR5" : /^i\d [2-4]\d{3}(?!\d)/.test(norm(cpu)) ? "DDR3" : "DDR4";
   function estimate(spec, pricer, prices) {
     // Only the graphics card is essential: it is the one part whose absence moves the price by hundreds.
@@ -89,6 +114,9 @@
       { label: "Stockage", value: ssd * prices.ssdPerGB + (spec.hdd || 0) * prices.hddPerGB, spread: spec.ssd != null ? 0.25 : UNSTATED, known: spec.ssd != null },
       { label: "Carte mère, alim, boîtier", value: prices.platform[old ? "old" : type] + (spec.board === "high" ? prices.highBoardExtra : 0), spread: 0.2, known: false }
     ];
+    // Applied to every part, so the breakdown still adds up to the total.
+    const factor = !none && prices.market?.[family.gpu(norm(spec.gpu))]?.factor || 1;
+    for (const p of parts) p.value *= factor;
     const fair = parts.reduce((s, p) => s + p.value, 0);
     // The parts are priced from separate sources, so their errors are independent and add as squares.
     const margin = Math.hypot(...parts.map(p => p.value * p.spread)), round = v => Math.round(v / 10) * 10;
@@ -146,6 +174,6 @@
     };
   }
 
-  root.AssayEstimate = { partRow, ofListing, toListing, buildCatalog, createPricer, estimate, read };
+  root.AssayEstimate = { FACTOR, applyMarket, toSample, partRow, ofListing, toListing, buildCatalog, createPricer, estimate, read };
   if (typeof module !== "undefined") module.exports = root.AssayEstimate;
 })(typeof window === "undefined" ? globalThis : window);

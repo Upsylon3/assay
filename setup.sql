@@ -94,3 +94,61 @@ drop policy if exists "own listings update" on user_listings;
 create policy "own listings update" on user_listings for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 grant select, insert, update on user_listings to authenticated;
+
+-- ---------- extension: error reports and anonymous price samples ----------
+-- Both tables can be written to by anyone and read by no one through the API: there is no select policy or grant.
+-- Read them in the Supabase dashboard. Neither holds an account, an address or anything that names a person by design.
+create table if not exists detection_reports (
+  id bigint generated always as identity primary key,
+  advert text not null check (char_length(advert) between 3 and 300),
+  found jsonb not null check (jsonb_typeof(found) = 'object' and pg_column_size(found) < 1500),
+  note text not null default '' check (char_length(note) <= 500),
+  version text not null check (version ~ '^\d{1,3}(\.\d{1,3}){1,3}$'),
+  created_at timestamptz not null default now()
+);
+create index if not exists detection_reports_at on detection_reports (created_at);
+alter table detection_reports enable row level security;
+drop policy if exists "anyone reports" on detection_reports;
+create policy "anyone reports" on detection_reports for insert to anon, authenticated with check (true);
+revoke all on detection_reports from anon, authenticated;
+grant insert (advert, found, note, version) on detection_reports to anon, authenticated;
+
+-- One row per advert, whoever saw it: `advert` is a fingerprint of its number, so ten visitors do not count ten times.
+create table if not exists price_samples (
+  advert text primary key check (advert ~ '^[0-9a-f]{32}$'),
+  gen text not null check (gen in ('old', '2019', '2021', '2023', '2025')),
+  ratio numeric(5,3) not null check (ratio between 0.55 and 2.5),
+  model text not null check (model ~ '^\d{4}-\d{2}\.\d{1,3}$'),
+  created_at timestamptz not null default now()
+);
+create index if not exists price_samples_at on price_samples (created_at);
+alter table price_samples enable row level security;
+drop policy if exists "anyone adds samples" on price_samples;
+create policy "anyone adds samples" on price_samples for insert to anon, authenticated with check (true);
+revoke all on price_samples from anon, authenticated;
+grant insert (advert, gen, ratio, model) on price_samples to anon, authenticated;
+
+-- Open tables need a ceiling. Past it, writes are refused for the rest of the hour. The same trigger drops old rows, so
+-- the promise to keep them for a limited time does not depend on anybody remembering to clean up.
+create or replace function limit_open_table() returns trigger language plpgsql security definer set search_path = public as $$
+declare recent int;
+begin
+  execute format('select count(*) from %I where created_at > now() - interval ''1 hour''', tg_table_name) into recent;
+  if recent >= tg_argv[0]::int then raise exception 'too many rows this hour' using errcode = '53400'; end if;
+  execute format('delete from %I where created_at < now() - interval ''180 days''', tg_table_name);
+  return null;
+end $$;
+revoke execute on function limit_open_table() from public, anon, authenticated;
+drop trigger if exists detection_reports_limit on detection_reports;
+create trigger detection_reports_limit before insert on detection_reports for each statement execute function limit_open_table('100');
+drop trigger if exists price_samples_limit on price_samples;
+create trigger price_samples_limit before insert on price_samples for each statement execute function limit_open_table('2000');
+
+-- The only thing that can be read back: one median per generation, and only from 30 adverts up.
+create or replace function market_ratios() returns table (gen text, model text, adverts bigint, median numeric)
+language sql stable security definer set search_path = public as $$
+  select gen, model, count(*), round(percentile_cont(0.5) within group (order by ratio)::numeric, 3)
+  from price_samples where created_at > now() - interval '90 days' group by gen, model having count(*) >= 30
+$$;
+revoke execute on function market_ratios() from public;
+grant execute on function market_ratios() to anon, authenticated;

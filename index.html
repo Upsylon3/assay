@@ -71,7 +71,7 @@
 <dialog id="help"><h2>How scoring works</h2><p class="lead"><b>Performance</b> compares a PC's CPU and GPU with the yardstick PC for the workload you picked in Settings. <b>Value</b> is separate: CPU, GPU, RAM and storage are priced from used sales in France, then compared with the price minus an included setup, so a cheaper PC can beat a stronger one. The browser extension gives the same estimate and verdict. On the Compare tab, <b>Daily driver</b> ranks by performance per euro for your workload, <b>Resale value</b> by what the PC is worth used for each euro you pay, and <b>Both</b> by a mix that only rewards listings good at both. Resale value is a parts-value heuristic, not a predicted selling price or profit. Available listings use a common benchmark basis; adding an available listing with missing coverage can change that basis. Archived listings cannot affect buyable rankings. Versus uses the selected pair’s shared measurements. Assumed RAM/SSD values are marked with <span class="est">~</span>.</p><button class="btn pri" onclick="this.closest('dialog').close()">Got it</button></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script src="listing-import.js?v=20261223"></script><script src="draft-sync.js?v=20261112-audit26"></script><script src="browser-collector.js?v=20261112-audit26"></script><script src="builtin-parts.js?v=20261112-audit26"></script><script src="config.js"></script>
-<script src="used-prices.js?v=20261223"></script><script src="detect.js?v=20261223"></script><script src="estimate.js?v=20261223"></script>
+<script src="used-prices.js?v=20261223-market"></script><script src="detect.js?v=20261223-market"></script><script src="estimate.js?v=20261223-market"></script>
 <script src="benchmark-data.js?v=20261112-audit26"></script>
 <script src="scoring-engine.js?v=20261112-audit26"></script>
 <script>
@@ -538,6 +538,8 @@ $("impFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retu
  localParts=extras.parts;for(const kind of ["cpu","gpu"])jset("pcvaluelab_custom_"+kind+"s",localParts[kind]);Object.assign(P,extras.prefs);saveP();build();window.AssayWorkflow?.restoreDrafts(d.draftListings);renderAll();
  toast("Backup imported ✓ "+(items.length-before)+" added"+(bad?", "+bad+" skipped":""))}catch(x){toast("That file isn't an Assay backup")}};r.readAsText(f)};
 if(P.theme)document.documentElement.dataset.theme=P.theme;
+// Price corrections between two surveys. The page works without them, so nothing waits for this download.
+fetch("market.json").then(r=>r.ok?r.json():null).then(m=>{if(!m||!window.AssayEstimate)return;window.AssayEstimate.applyMarket(window.ASSAY_USED_PRICES,m);if(Object.keys(window.ASSAY_USED_PRICES.market).length)renderAll()}).catch(()=>{});
 build();renderAll();go(["compare","table","versus","add","settings","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"compare");sync();
 jset("pcvaluelab_items",items); // saves the ids given to listings from before accounts existed, so they stay the same on the next load
 renderAccount();if(sess)cloudSync();
